@@ -14,7 +14,7 @@
 
 #include "harness.h"
 
-#define TLV_EXPECTED_VERSION "0.8.3"
+#define TLV_EXPECTED_VERSION "0.8.4"
 
 void tlv_test_version(void)
 {

@@ -13,6 +13,7 @@ void tlv_test_topics(void);
 void tlv_test_wire(void);
 void tlv_test_ask(void);
 void tlv_test_refusal(void);
+void tlv_test_no_reply(void);
 void tlv_test_intents(void);
 void tlv_test_request_helpers(void);
 
@@ -28,6 +29,7 @@ int main(void)
     tlv_test_wire();
     tlv_test_ask();
     tlv_test_refusal();
+    tlv_test_no_reply();
     tlv_test_intents();
     tlv_test_request_helpers();
     printf("%d checks, %d failures\n", tlv_test_checks, tlv_test_failures);

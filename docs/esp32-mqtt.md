@@ -191,6 +191,41 @@ Timeouts (mirroring the Node SDK defaults): 12 s overall, then a 5 s
 empty-reply wait after `HANDLED`, and a 250 ms settle window after the
 first speak fragment.
 
+### When nothing was said
+
+The hub marks a request handled and speaks nothing for a "stop" and for
+commands that only act. That is not a hub that failed to answer. The library
+has no ask loop and no deadline, so it raises no error for either one: your
+loop keeps what it saw and decides when its collection is over.
+
+```c
+/* both start false for every ask */
+bool handled = false;           /* set by THALOVANT_ASK_HANDLED only */
+bool unreadable = false;        /* a classify call returned < 0 */
+
+thalovant_ask_event event;
+if (thalovant_ask_classify(json, json_len, request_id, &event) < 0) {
+    unreadable = true;          /* it may have been the speech */
+} else if (event.kind == THALOVANT_ASK_HANDLED) {
+    handled = true;
+}
+```
+
+With no speech collected, take the first line that applies:
+
+| What your loop saw | How the ask ended |
+| --- | --- |
+| `INTENT_FAILURE`, `POLICY_DENIED` or `QUERY_TIMEOUT` | that failure |
+| `HANDLED` for this request id, but a classify call returned a negative code | unknown: report the read error, not "nothing to say" |
+| `HANDLED` for this request id | the hub finished with nothing to say; keep the connection |
+| no `HANDLED` | timed out |
+
+Never set `handled` because a timer expired. The 12 s deadline and the 5 s
+window end the collection either way; only the hub's `HANDLED` says that it
+finished. The library builds no query frames and does not classify
+`hive.query.complete`, so a client that sends its own queries has to read that
+event itself.
+
 ## 6. What can be said: the intent inventory
 
 A satellite can ask its hub what it can be asked — every intent each skill
