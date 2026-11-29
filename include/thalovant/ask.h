@@ -24,6 +24,24 @@
  *    ("hive.query.timeout"): terminal failures.
  * Events whose request id does not match — or that carry no request id at
  * all — are IGNOREd, matching the Node SDK's required-correlation rule.
+ *
+ * How an ask ends when nothing was said. The hub marks a request handled and
+ * speaks nothing for a "stop" and for commands that only act. This library
+ * has no ask loop and no deadline, so it raises neither "nothing to say" nor
+ * "timed out": the caller decides, once its collection is over. With no
+ * speech collected, in this order:
+ *  1. a failure was recorded (INTENT_FAILURE, POLICY_DENIED, QUERY_TIMEOUT):
+ *     report that failure;
+ *  2. else HANDLED was seen for this request id: the hub finished with
+ *     nothing to say. It is not a hub that failed to answer, so keep the
+ *     connection;
+ *  3. else, with no speech and no recorded failure, the ask timed out.
+ * A hub that never sent HANDLED never had "nothing to say": a deadline
+ * passing is not HANDLED. Speech or a failure without HANDLED is still that
+ * reply or that failure.
+ * A negative return from thalovant_ask_classify() is a frame that could not
+ * be read, and it may have been the speech (text of THALOVANT_ASK_TEXT_MAX
+ * bytes or more returns ERR_NOMEM): after one, do not report case 2.
  */
 #ifndef THALOVANT_ASK_H
 #define THALOVANT_ASK_H
