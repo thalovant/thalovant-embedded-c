@@ -35,7 +35,10 @@
  *  2. else HANDLED was seen for this request id: the hub finished with
  *     nothing to say. It is not a hub that failed to answer, so keep the
  *     connection;
- *  3. else the ask timed out. A deadline passing is not HANDLED.
+ *  3. else, with no speech and no recorded failure, the ask timed out.
+ * A hub that never sent HANDLED never had "nothing to say": a deadline
+ * passing is not HANDLED. Speech or a failure without HANDLED is still that
+ * reply or that failure.
  * A negative return from thalovant_ask_classify() is a frame that could not
  * be read, and it may have been the speech (text of THALOVANT_ASK_TEXT_MAX
  * bytes or more returns ERR_NOMEM): after one, do not report case 2.

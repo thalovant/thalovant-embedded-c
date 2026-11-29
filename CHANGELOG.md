@@ -2,7 +2,7 @@
 
 ## 0.8.4 - 2026-11-29
 
-- Says how an ask ends when the hub finishes it and speaks nothing, as for "stop" (thalovant-python-sdk 0.14.1, `ThalovantNoReplyError`). This library has no ask loop, deadline or timeout error code, so it adds no error: no function, error code or behaviour changes. `include/thalovant/ask.h` and `docs/esp32-mqtt.md` now give the caller's rule. `THALOVANT_ASK_HANDLED` with no speech and no failure is a hub with nothing to say, and the connection stays; a deadline without it is a timeout. After a negative return from `thalovant_ask_classify()` do not report "nothing to say", because that frame may have been the speech.
+- Says how an ask ends when the hub finishes it and speaks nothing, as for "stop" (thalovant-python-sdk 0.14.1, `ThalovantNoReplyError`). This library has no ask loop, deadline or timeout error code, so it adds no error: no function, error code or behaviour changes. `include/thalovant/ask.h` and `docs/esp32-mqtt.md` now give the caller's rule. `THALOVANT_ASK_HANDLED` with no speech and no failure is a hub with nothing to say, and the connection stays; a deadline with no speech, no recorded failure and no `HANDLED` is a timeout. After a negative return from `thalovant_ask_classify()` do not report "nothing to say", because that frame may have been the speech.
 - Vendors `no-reply-vectors.json` and runs its four bus cases through `thalovant_ask_classify()`, with the caller's loop written in the test. The two query cases are not run: this library builds no query frame and does not classify `hive.query.complete`.
 - `make vectors`, and so `make test`, now fails when any generated vector header has drifted. It reported only the last check's result.
 

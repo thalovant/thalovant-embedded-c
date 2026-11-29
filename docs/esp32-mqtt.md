@@ -218,11 +218,12 @@ With no speech collected, take the first line that applies:
 | `INTENT_FAILURE`, `POLICY_DENIED` or `QUERY_TIMEOUT` | that failure |
 | `HANDLED` for this request id, but a classify call returned a negative code | unknown: report the read error, not "nothing to say" |
 | `HANDLED` for this request id | the hub finished with nothing to say; keep the connection |
-| no `HANDLED` | timed out |
+| no speech, no recorded failure and no `HANDLED` | timed out |
 
 Never set `handled` because a timer expired. The 12 s deadline and the 5 s
 window end the collection either way; only the hub's `HANDLED` says that it
-finished. The library builds no query frames and does not classify
+finished. Speech or a failure that arrived without `HANDLED` is still that
+reply or that failure, not a timeout. The library builds no query frames and does not classify
 `hive.query.complete`, so a client that sends its own queries has to read that
 event itself.
 

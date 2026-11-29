@@ -74,13 +74,13 @@
     },
     "refusal": {
       "implementation": {
-        "include/thalovant/ask.h": "3e3fd00b79e52f0b354bb2d28342405b85c6991c51c9f08c1e532b69f554c590",
+        "include/thalovant/ask.h": "96307ae139da6c2111eb1f759fcee330e13ba25ebb590a67501171a519f45b18",
         "src/ask.c": "52c49b69af791cdce3bc788a9e149e38fcddc47335b2e14a38ef161ca5f56943"
       },
-      "reason": "thalovant_ask_refusal() and thalovant_ask_refusal_allowed() read a denial into caller-owned bounded buffers, including the quota numbers a spent allowance sends; thalovant_refusal_belongs_to_ask() is the shared correlation rule, with the in-flight counts caller-owned as correlation ids already are -- this library owns no sockets and no ask loop, so where a caller starts an untracked send's grace window is the caller's own. An unanswered question is already its own kind (THALOVANT_ASK_INTENT_FAILURE) and is asserted never to read as a refusal. tests/refusal_vectors.h is generated from the shared vectors by tools/generate-refusal-vectors.mjs, which CI re-checks. An ask the hub finishes without speaking (thalovant-python-sdk 0.14.1): this library raises neither a no-reply error nor a timeout. It has no ask collector, deadline or session, and no timeout code in thalovant_err that a no-reply one could be a kind of, so no error was added and no link is kept or dropped here. What is here: thalovant_ask_classify() reports ovos.utterance.handled (THALOVANT_ASK_HANDLED) apart from speech and an unmatched intent, takes it only under the ask's own request id, and returns a negative code, not a silent ignore, for speech too long to extract. How a silent ask ends is the caller's, as include/thalovant/ask.h and docs/esp32-mqtt.md say. tests/test_no_reply.c runs the four bus cases of no-reply-vectors.json through that classifier with the caller's loop written in the test, so the expected ending is the documented rule applied to the library's classification, not a library result. The two query cases are not run: this library builds no query frame, ignores msg_type query and does not classify hive.query.complete.",
+      "reason": "thalovant_ask_refusal() and thalovant_ask_refusal_allowed() read a denial into caller-owned bounded buffers, including the quota numbers a spent allowance sends; thalovant_refusal_belongs_to_ask() is the shared correlation rule, with the in-flight counts caller-owned as correlation ids already are -- this library owns no sockets and no ask loop, so where a caller starts an untracked send's grace window is the caller's own. An unanswered question is already its own kind (THALOVANT_ASK_INTENT_FAILURE) and is asserted never to read as a refusal. tests/refusal_vectors.h is generated from the shared vectors by tools/generate-refusal-vectors.mjs, which CI re-checks. An ask the hub finishes without speaking (thalovant-python-sdk 0.14.1): this library raises neither a no-reply error nor a timeout. It has no ask collector, deadline or session, and no timeout code in thalovant_err that a no-reply one could be a kind of, so no error was added and no link is kept or dropped here. What is here: thalovant_ask_classify() reports ovos.utterance.handled (THALOVANT_ASK_HANDLED) apart from speech and an unmatched intent, takes it only under the ask's own request id, and returns a negative code, not a silent ignore, for speech too long to extract. How a silent ask ends is the caller's, as include/thalovant/ask.h and docs/esp32-mqtt.md say. tests/test_no_reply.c runs the four bus cases of no-reply-vectors.json through that classifier with the caller's loop written in the test, so the expected ending is the documented rule applied to the library's classification, not a library result. The two query cases are not run: this library builds no query frame, ignores msg_type query and does not classify hive.query.complete. Recording what a handled turn says about the conversation before reporting no reply does not apply: the library holds no state between asks, and its ask builders take a session_id and cannot send conversation state back (see `conversation`).",
       "status": "required",
       "tests": {
-        "tests/fixtures/no-reply-vectors.json": "d6e62f5e84b523caf10e74003e82d9e99e284ddee047ebe06cd11de6852c0934",
+        "tests/fixtures/no-reply-vectors.json": "53f9c5e7cf23799acc13abe301175b9dfb8930de864f05827e2c3ff4dd2bb68d",
         "tests/fixtures/refusal-vectors.json": "6b0f4128f1cc9fd8a54944410ce93c6515bac6cde9257284e313a4fea825bfcb",
         "tests/no_reply_vectors.h": "6410b3c04cb7d821dcbf04c0a0c1e366edb6072b6059fa59c183cc099408d5e1",
         "tests/refusal_vectors.h": "ba53ccff2806ecdfda02196b43d9569fe02189afa67bed83ca0c895d4fe80ddc",
@@ -96,7 +96,7 @@
     },
     "runtime": {
       "implementation": {
-        "include/thalovant/ask.h": "3e3fd00b79e52f0b354bb2d28342405b85c6991c51c9f08c1e532b69f554c590",
+        "include/thalovant/ask.h": "96307ae139da6c2111eb1f759fcee330e13ba25ebb590a67501171a519f45b18",
         "include/thalovant/intents.h": "082eb4ab89db4e975dc44400c9f672ae6644fb1637b2b51b0a2e2bb701988801",
         "include/thalovant/thalovant.h": "c5b83dd73f6c8caa18870d76e9fbefacee61025d236ed22da4b206fd4f25a6d7",
         "src/ask.c": "52c49b69af791cdce3bc788a9e149e38fcddc47335b2e14a38ef161ca5f56943",
@@ -169,7 +169,7 @@
     "a0722fec2c5404d1b822e17b9da787370ad7630026c85c25d02f10dc66e8d003",
     "45c675d3175249f07bc73589f88f049c8dbec34f0064515c8b176d5ef03c89fd",
     "5a17762611ba15c973d9561fafae4136ee77dbde90be8997a190074164965975",
-    "e757f99ad11ec192bb699dbdd0a59cf882b9f5446fefb41341410481038063dd"
+    "e1c20e173380b840e8f581b8d0e0abe001587e657086021020889de30d8edb5f"
   ],
   "schema_version": 1
 }
