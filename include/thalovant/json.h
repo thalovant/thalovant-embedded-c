@@ -97,6 +97,37 @@ bool thalovant_json_is_truthy(const char *js, const thalovant_json_tok *tok);
  */
 void thalovant_json_raw_span(const thalovant_json_tok *tok, int *start, int *end);
 
+/* ---------------------------------------------------- canonical form */
+
+/*
+ * Write `js` (length `len`) to `out` in the canonical form the HiveMind v3
+ * Noise prologue needs (docs/noise-v3.md, step 3): the bytes of Python's
+ *
+ *   json.dumps(obj, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+ *
+ * Object keys are sorted recursively by Unicode code point, compared
+ * unescaped; there is no whitespace; \uXXXX escapes become literal UTF-8
+ * (surrogate pairs joined); output escapes only `"`, `\`, \n, \r, \t, \b,
+ * \f and other control characters (as lowercase \u00xx); `/` stays as is.
+ * Integers are copied verbatim. Unknown fields are kept.
+ *
+ * The caller provides the token pool (`max_toks` entries, at least one per
+ * value and key) and `out`; the function keeps no state and is reentrant.
+ * Members of one object are ordered by repeated selection, quadratic in that
+ * object's member count -- sized for HELLO and parameter-offer payloads.
+ *
+ * Returns the output length (NUL-terminated in `out`), or:
+ *   THALOVANT_ERR_JSON        malformed JSON, trailing bytes, invalid UTF-8
+ *   THALOVANT_ERR_UNSUPPORTED a fraction, exponent or -0, or a lone surrogate
+ *                             escape (Python could not write either back as
+ *                             the same canonical bytes)
+ *   THALOVANT_ERR_INVALID     a duplicate key in one object, or NULL arguments
+ *   THALOVANT_ERR_NOMEM       `out` or the token pool is too small
+ * On error `out` holds an empty string.
+ */
+int thalovant_json_canonicalize(const char *js, size_t len, thalovant_json_tok *toks, int max_toks,
+                                char *out, size_t cap);
+
 /* ------------------------------------------------------- shallow scans */
 
 /*

@@ -66,6 +66,32 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (thalovant_intent_classify(json, size, "fuzz-request", &intents) == THALOVANT_OK) {
         (void)thalovant_skills_fallbacks(&intents, keep_walking, NULL);
     }
+    /* Canonical form is a fixed point: canonicalizing it again changes nothing. */
+    char canonical[1024];
+    char again[1024];
+    int canon_len = thalovant_json_canonicalize(json, size, tokens, 128, canonical, sizeof(canonical));
+    if (canon_len >= 0) {
+        int again_len = thalovant_json_canonicalize(canonical, (size_t)canon_len, tokens, 128, again,
+                                                    sizeof(again));
+        assert(again_len == canon_len && memcmp(canonical, again, (size_t)canon_len) == 0);
+    }
+    (void)thalovant_json_canonicalize(json, size, tokens, 128, canonical, cap);
+    /* BINARY payload messages: any bytes in, and a header round trip. */
+    thalovant_wire_binary_payload payload;
+    (void)thalovant_wire_binary_payload_parse(data, size, text, cap, &payload);
+    size_t meta_len = size > 1 ? size - 1 : 0;
+    if (meta_len > THALOVANT_HM_BIN_METADATA_MAX) {
+        meta_len = THALOVANT_HM_BIN_METADATA_MAX;
+    }
+    size_t header_len = 0;
+    unsigned bin_type = size > 0 ? data[0] & 0x0Fu : 0;
+    if (thalovant_wire_binary_payload_header(size > 1 ? json + 1 : NULL, meta_len, bin_type, bytes,
+                                             sizeof(bytes), &header_len) == THALOVANT_OK) {
+        int rc = thalovant_wire_binary_payload_parse(bytes, header_len, text, sizeof(text), &payload);
+        assert(rc == THALOVANT_OK && payload.bin_type == bin_type &&
+               payload.metadata_len == meta_len && payload.payload_len == 0 &&
+               memcmp(text, data + 1, meta_len) == 0);
+    }
     (void)thalovant_hex_decode(json, size, bytes, cap);
     (void)thalovant_base64_decode(json, size, bytes, cap);
 
