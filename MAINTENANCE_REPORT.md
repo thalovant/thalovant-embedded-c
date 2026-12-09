@@ -31,6 +31,8 @@ Docs: `docs/noise-v3.md` (step 3, and a new section on binary messages over Nois
 
 **Not verified:** the exact `hivemind_bus_client` version on production hubs (hivemind-core 5.3.10a1 allows `>=1.1.0a1,<2`); zero-length metadata decodes as `{}` only from 1.2.0a1, so the docs say to send `{}`. No push-to-talk round trip against a live hub.
 
+**Review (2026-12-09):** CodeRabbit's one finding holds: the CHANGELOG and `docs/noise-v3.md` put the compressed flag (`0x10`) in the second byte, which is true of an unversioned frame only; a versioned frame's 8-bit version comes first, so it is in the third (`src/wire_binary_payload.c`, `thalovant_wire_binary_payload_parse`). Both now say so and point to `metadata_compressed`. No code changed: `test_reference_frames` already parses the versioned compressed vectors.
+
 ### Transparency Report
 
 - **AI Model:** Claude Opus 5.5 (claude-opus-5-5), as a Claude Code agent.
