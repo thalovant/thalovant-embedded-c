@@ -47,15 +47,36 @@ is vendored. Platform threat models may still require specialist review.
    `thalovant_noise_select`. It chooses pinned `KKpsk0` when offered, otherwise
    `XXpsk2`. Only `25519_AESGCM_SHA256` is implemented. Missing `noise`, legacy
    offers, and offers with no common suite/pattern must close the connection.
-3. Canonicalize both JSON payload objects with recursively sorted Unicode
-   keys, compact separators, literal UTF-8 and unescaped `/`, matching Python
+3. Canonicalize both JSON payload objects with
+   `thalovant_json_canonicalize` (`thalovant/json.h`): recursively sorted
+   Unicode keys, compact separators, literal UTF-8 and unescaped `/`, the
+   bytes of Python
    `json.dumps(sort_keys=True,separators=(',',':'),ensure_ascii=False)`.
-   Negotiation fields are strings, integers, booleans, arrays and objects;
-   reject unsupported numeric forms rather than silently rewriting them.
-   Concatenate canonical HELLO + canonical offer + the selected full protocol
-   name, without separators. The names are
+   Pass the raw `payload` object text exactly as it arrived. Negotiation
+   fields are strings, integers, booleans, arrays and objects; a fraction,
+   exponent or `-0` returns `THALOVANT_ERR_UNSUPPORTED` and a duplicate key
+   `THALOVANT_ERR_INVALID` rather than being silently rewritten, and either
+   must close the connection. Concatenate canonical HELLO + canonical offer +
+   the selected full protocol name, without separators. The names are
    `Noise_XXpsk2_25519_AESGCM_SHA256` and
    `Noise_KKpsk0_25519_AESGCM_SHA256`.
+
+   ```c
+   /* hello/offer: the payload objects' raw text, spans from the tokenizer. */
+   thalovant_json_tok toks[96]; /* reused: the call keeps no state */
+   char prologue[1024];
+   int h = thalovant_json_canonicalize(hello, hello_len, toks, 96,
+                                       prologue, sizeof(prologue));
+   int o = h < 0 ? h : thalovant_json_canonicalize(offer, offer_len, toks, 96,
+                                                   prologue + h, sizeof(prologue) - (size_t)h);
+   size_t name_len = strlen(protocol_name);
+   if (h < 0 || o < 0 || (size_t)h + (size_t)o + name_len > sizeof(prologue)) {
+       /* close the connection */
+   } else {
+       memcpy(prologue + h + o, protocol_name, name_len);
+       /* prologue length: h + o + name_len (no NUL needed) */
+   }
+   ```
 4. Call `thalovant_noise_init(..., initiator=1, ...)` with that prologue,
    persistent private key, fresh ephemeral, PSK and any known pin. The initial
    `thalovant_noise_write` payload is exactly
@@ -120,6 +141,88 @@ Core validates sequence, while your application must bound total reassembly,
 track whether the first chunk was JSON/binary and discard partial buffers on
 failure/disconnect. Use a 32 MiB maximum or a lower device-specific budget.
 Never interleave chunks from different application messages.
+
+## Binary messages: audio to the hub
+
+A HiveMind BINARY message carries raw bytes after a short header. Write the
+header with `thalovant_wire_binary_payload_header` (`thalovant/wire.h`), then
+the audio right after it; read one a hub sends (synthesised speech, files)
+with `thalovant_wire_binary_payload_parse`, whose `payload` points into your
+frame. The header is `09`, then `0x80 | compressed << 4 | M >> 4`, then the
+nibbles `[M & 0xF, metadata..., type]` packed two per byte, so it is M + 3
+bytes. The metadata is a JSON object of at most M = 255 bytes: the length
+field is 8 bits and `hivemind_bus_client` refuses longer metadata. The encoder
+never compresses. A hub may send zlib-compressed metadata (bit `0x10` of the
+second byte of an unversioned frame, of the third of a versioned one, whose
+8-bit version comes first: read `metadata_compressed`); the parser then returns `THALOVANT_ERR_UNSUPPORTED` with
+`metadata_compressed` set, an empty metadata string, and the payload type and
+clip intact, since the clip itself is never compressed. Older hub
+clients cannot parse zero-length metadata, so send `{}` rather than nothing
+when you have none.
+
+Over Noise the whole message -- header plus audio -- is one application
+message:
+
+- If it is at most 65000 bytes (`THALOVANT_NOISE_CHUNK_SIZE`), send one
+  transport message: byte `1` (binary), then the message.
+- If it is longer, split it into 65000-byte chunks, the last one shorter or
+  equal: the first chunk goes after marker `3`, each middle one after `4`, the
+  final one after `5`. Encrypt and send them back to back, in order, on the
+  same cipher state. Nothing else may be encrypted between the first and the
+  last chunk -- no JSON frame, no other binary message -- because each
+  encryption takes the next nonce and the hub reassembles by order alone.
+
+`thalovant_noise_encrypt` takes the marker byte as the first plaintext byte
+and refuses a sequence that breaks these rules. Since the header is the first
+bytes of the message, only the first chunk carries it:
+
+```c
+/* PCM in pcm[0..pcm_len): 16 kHz, 16-bit little-endian, mono. */
+static const char meta[] = "{\"lang\":\"fr-fr\",\"sample_rate\":16000,\"sample_width\":2}";
+uint8_t plain[1 + THALOVANT_NOISE_CHUNK_SIZE], sealed[sizeof(plain) + 16];
+size_t header_len = 0, sealed_len = 0;
+int rc = thalovant_wire_binary_payload_header(meta, sizeof(meta) - 1,
+                                              THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE,
+                                              plain + 1, sizeof(plain) - 1, &header_len);
+size_t total = header_len + pcm_len; /* the whole message */
+for (size_t at = 0; rc == THALOVANT_OK && at < total;) {
+    size_t chunk = total - at < THALOVANT_NOISE_CHUNK_SIZE ? total - at
+                                                           : THALOVANT_NOISE_CHUNK_SIZE;
+    size_t head = at == 0 ? header_len : 0; /* the header is already in place */
+    memcpy(plain + 1 + head, pcm + (at + head - header_len), chunk - head);
+    plain[0] = total <= THALOVANT_NOISE_CHUNK_SIZE ? 1  /* the whole message */
+             : at == 0                             ? 3  /* first chunk */
+             : at + chunk == total                 ? 5  /* final chunk */
+                                                   : 4; /* middle chunk */
+    rc = thalovant_noise_encrypt(&noise, plain, chunk + 1, sealed, sizeof(sealed), &sealed_len);
+    if (rc == THALOVANT_OK) { /* send sealed[0..sealed_len) now, before anything else */ }
+    at += chunk;
+}
+```
+
+The payload type tells the hub what to do with the audio
+(`HiveMindBinaryPayloadType`). `hivemind-core` reads `lang`, `sample_rate`
+(default 16000) and `sample_width` (default 2) from the metadata; the audio
+protocol plugin accepts only 16000 Hz, 2-byte samples and answers anything else
+with `recognizer_loop:speech.recognition.unknown`,
+`{"error":"unsupported_audio_format",...}`:
+
+| Type | Constant | The hub |
+| ---- | -------- | ------- |
+| 1 | `THALOVANT_HM_BIN_RAW_AUDIO` | feeds it to its microphone pipeline as a stream |
+| 4 | `THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE` | transcribes it and answers with a bus message `recognizer_loop:transcribe.response`, `data` = `{"transcriptions": [[text, confidence], ...], "lang": ...}`; no skill runs |
+| 5 | `THALOVANT_HM_BIN_STT_AUDIO_HANDLE` | transcribes it and handles the text as `recognizer_loop:utterance`; nothing transcribed gives `recognizer_loop:speech.recognition.unknown` |
+| 6 | `THALOVANT_HM_BIN_TTS_AUDIO` | (hub to device) synthesised speech, metadata `utterance`, `lang`, `file_name` |
+
+A push-to-talk device records while the button is held, then sends the clip
+once as type 4 and waits for `recognizer_loop:transcribe.response`. It then
+sends the best transcription as an ordinary ask (`thalovant_ask_build_frame`),
+so the transcript can be shown or corrected before a skill runs. The hub may
+also refuse the clip with `hive.policy.denied` (`denied_type` `binary`) when
+the connection may not send binary audio.
+
+Do not use `thalovant_wire_encode_binary` for these messages: it frames JSON
+message types and writes no payload-type field (see `AUDIT.md`).
 
 ## Independent validation
 

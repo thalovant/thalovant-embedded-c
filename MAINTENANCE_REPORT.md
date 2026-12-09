@@ -1,5 +1,44 @@
 # Maintenance Report
 
+## 2026-12-08: canonical JSON and BINARY audio messages (0.9.0)
+
+**What changed:** two helpers a new ESP32 firmware carried as private copies (`thalovant-esp32/main/frames.c`) now live here, rewritten for this library's rules: caller-provided buffers and tokens, no static state, reentrant.
+
+| Addition | Files | Tests |
+| --- | --- | --- |
+| `thalovant_json_canonicalize()` | `include/thalovant/json.h`, `src/json_canonical.c` | `tests/test_json_canonical.c` |
+| `thalovant_wire_binary_payload_header()`, `thalovant_wire_binary_payload_parse()`, `THALOVANT_HM_BIN_*` | `include/thalovant/wire.h`, `src/wire_binary_payload.c` | `tests/test_binary_payload.c` |
+| `binary-frames.json` vendored from thalovant-python-sdk v0.13.0 | `tests/fixtures/binary-frames.json`, `tools/generate-binary-frames-vectors.mjs`, `tests/binary_frames_vectors.h` | checked by `make vectors` |
+| HELLO, offer and all four prologues in the Noise fixture header | `tools/noise-fixture-header.py`, `tests/fixtures/noise-node.h` | prologue test |
+
+Docs: `docs/noise-v3.md` (step 3, and a new section on binary messages over Noise and push-to-talk). Version 0.9.0 in every place `AGENTS.md` lists. `src/wire.c` and every other file `contracts/sdk-parity.json` hashes are unchanged; only the `binary` reason text there was updated.
+
+**Why:** step 3 of `docs/noise-v3.md` told callers to canonicalize but the library offered nothing, and sending audio needed a header no function wrote.
+
+**Findings:**
+- The firmware's private copy allowed metadata up to 2047 bytes. The WIRE-1 length field is 8 bits: `hivemind_bus_client` 1.3.1a1 raises `MetadataTooLarge` above 255, and longer metadata would overwrite the compressed bit and the type code. The library caps it at 255.
+- `thalovant_wire_encode_binary()` writes frames current hubs refuse for `bin` and unknown types. Recorded in `AUDIT.md`, not changed here.
+
+**Verification:**
+- `make test CC=gcc` and `make test CC=clang`: 19644 checks, 0 failures each (18386 on `main` before), plus the 3 topic-overflow checks; warning-free under `-std=c99 -pedantic -Wall -Wextra -Werror`.
+- The whole suite under clang ASan and UBSan: 0 failures.
+- `make fuzz FUZZ_SECONDS=90`, with the harness extended to both new functions (canonical output is a fixed point; header round trip): 3.16 million runs, no crash.
+- Canonicalizer against CPython `json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=False)`: 6000 random documents (astral characters, controls, `\u2028`, big integers, escaped and literal input), 0 differences.
+- An unversioned frame with zlib-compressed metadata, written by `hivemind_bus_client` 1.3.1a1 `get_bitstring(compressed=True)` and read back by its `decode_bitstring()` (second byte `0x93`), is in `tests/test_binary_payload.c`: the parser reports it compressed, writes no metadata text, and returns type 4 and the clip.
+- Header encoder against `hivemind_bus_client` 1.3.1a1 `decode_bitstring()` (bitstring 4.4.0): 4 metadata shapes x types 0-6 decode as BINARY with the right type, metadata and payload. The two given vectors (`09 80 04`, the `{"lang":"fr-fr"}` header) match `get_bitstring()` byte for byte.
+- The `docs/noise-v3.md` snippets compile; the chunking loop, run with a recording stub for `thalovant_noise_encrypt`, reassembles to the original clip for 0 to 200000 bytes of PCM, with markers 1, or 3 (4...) 5.
+- `check-sdk-parity.py --workspace <checkouts> --consumer thalovant-embedded-c` against thalovant-python-sdk `main` (e023b3a): verified.
+
+**Not verified:** the exact `hivemind_bus_client` version on production hubs (hivemind-core 5.3.10a1 allows `>=1.1.0a1,<2`); zero-length metadata decodes as `{}` only from 1.2.0a1, so the docs say to send `{}`. No push-to-talk round trip against a live hub.
+
+**Review (2026-12-09):** CodeRabbit's one finding holds: the CHANGELOG and `docs/noise-v3.md` put the compressed flag (`0x10`) in the second byte, which is true of an unversioned frame only; a versioned frame's 8-bit version comes first, so it is in the third (`src/wire_binary_payload.c`, `thalovant_wire_binary_payload_parse`). Both now say so and point to `metadata_compressed`. No code changed: `test_reference_frames` already parses the versioned compressed vectors.
+
+### Transparency Report
+
+- **AI Model:** Claude Opus 5.5 (claude-opus-5-5), as a Claude Code agent.
+- **Actions Taken:** wrote the two helpers, their tests, the vector generator and the doc sections; extended the fuzz harness and the Noise fixture generator; bumped the version; verified the hub behaviour with the downloaded `hivemind_bus_client`, `hivemind-core` and `hivemind-audio-binary-protocol` packages; wrote this entry and the AUDIT, SUGGESTIONS, QUICK_FACTS and FAQ updates.
+- **Oversight:** none yet; the pull request is left for human review and CI.
+
 ## 2026-11-12: Python reference digests acknowledged on the intercom branch
 
 `contracts/sdk-parity.json` lists three reference digests that thalovant-python-sdk `feature/intercom-v1` (PR 114) published while it moved (this library recorded the `intercom` capability as `not-applicable` when the second of the Python revisions below was current, so it holds three of the five). Each is the digest of the `reference` object of that repository's `contracts/sdk-parity.json` (`scripts/check-sdk-parity.py`, `digest(reference)`), and each was reviewed by reading the Python diff of the `intercom` capability for impact on this library, then confirmed with `check-sdk-parity.py --workspace <checkouts> --consumer thalovant-embedded-c`. Embedded C is a caller-buffer wire library without a control-plane HTTP client, so the capability stays `not-applicable` (the reason is in the file) and every acknowledgement is a review, not a port:

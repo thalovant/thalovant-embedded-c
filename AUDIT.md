@@ -9,7 +9,11 @@ Known issues, technical debt and their status, from test runs and code reading. 
 
 ## Open
 
-- None found in this pass.
+- **`thalovant_wire_encode_binary()` writes frames current hubs refuse for `bin` and for unknown types** (found 2026-12-08, left unchanged in 0.9.0 on purpose; the fix changes wire bytes and needs its own release note).
+  - *Evidence.* `src/wire.c:517-544`. An unknown `msg_type` becomes code 11 at `src/wire.c:523-526`, and `"3rdparty"` maps to 11 in the table at `src/wire.c:20`; `include/thalovant/wire.h:150` documents that fallback. `src/wire.c:538-541` writes `0x80 | (type << 1)`, the metadata length, the metadata and the payload, and never the 4-bit payload-type field that a BINARY (code 12) frame carries after its metadata.
+  - *Verified against the hub's decoder.* Frames from this function, decoded by `hivemind_bus_client` 1.3.1a1 `decode_bitstring()` (bitstring 4.4.0, the pin in hivemind-runtime-image; hivemind-core 5.3.10a1 requires `hivemind_bus_client>=1.1.0a1,<2`): `bus` decodes as BUS; `bin` raises `MalformedBinaryFrame` ("not multiple of 8 bits": the missing nibble leaves the stream 4 bits short); `intercom` and an invented type raise `MalformedBinaryFrame: unassigned WIRE-1 message-type code 11`. The client removed code 11 (THIRDPRTY) and has rejected it since 1.2.0a1; its encoder refuses to binarize a type with no code and says to send it as text.
+  - *Impact.* A caller who binarizes an unknown type, `3rdparty`, or `bin` gets a frame the hub drops as malformed. JSON message types with a known code are fine. For audio use `thalovant_wire_binary_payload_header()`, added in 0.9.0, which writes the payload-type field. The Node SDK's `encodeHiveBinaryFrame` (`src/wire.ts`) has the same fallback to 11 but refuses `bin`.
+  - *Proposed fix.* See `SUGGESTIONS.md`.
 
 ## Chat apps not covered (2026-11-03)
 

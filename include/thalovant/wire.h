@@ -148,6 +148,8 @@ int thalovant_wire_ws_url(const char *endpoint, const char *authorization, char 
  * HiveMind binary frame (hivemind-bus-client compatible):
  *   0x80 | (type_id << 1), metadata_len(1), metadata JSON, payload JSON.
  * Metadata is limited to 255 bytes. Unknown msg_type maps to "3rdparty".
+ * For JSON message types only: it writes no BINARY payload-type field, so
+ * use thalovant_wire_binary_payload_header() for audio and files (AUDIT.md).
  */
 int thalovant_wire_encode_binary(const thalovant_hive_message *msg, uint8_t *out, size_t cap,
                                  size_t *out_len);
@@ -167,6 +169,90 @@ typedef struct {
 int thalovant_wire_decode_binary(const uint8_t *frame, size_t len, char *metadata,
                                  size_t metadata_cap, char *payload, size_t payload_cap,
                                  thalovant_wire_binary_frame *out);
+
+/* ------------------------------------------------ BINARY payload message */
+
+/*
+ * A HiveMind BINARY message (HiveMessageType "bin", WIRE-1 code 12) carries
+ * raw bytes -- audio, mostly -- after a four-bit payload type. This is the
+ * frame hivemind_bus_client's get_bitstring() writes and its
+ * decode_bitstring() reads:
+ *
+ *   0x09                      four padding bits, start bit, unversioned,
+ *                             the first two bits of code 12
+ *   0x80 | C << 4 | M >> 4    the rest of code 12, the compressed bit C
+ *                             (0x10: the metadata is zlib) and the high
+ *                             nibble of the metadata length M
+ *   [M & 0xF, metadata nibbles..., bin_type]   packed two per byte
+ *   payload                   raw bytes, byte-aligned, never compressed
+ *
+ * M is the metadata's byte length: the field is 8 bits, so at most
+ * THALOVANT_HM_BIN_METADATA_MAX (hivemind_bus_client refuses longer
+ * metadata with MetadataTooLarge). bin_type is a HiveMindBinaryPayloadType.
+ * The encoder below never sets C; a hub may, when compressing is shorter.
+ * A versioned frame (0x0C, version, ...) has one more byte before the
+ * nibble stream; the parser reads both forms.
+ * See docs/noise-v3.md for sending one over a Noise session.
+ */
+#define THALOVANT_HM_BIN_UNDEFINED 0
+#define THALOVANT_HM_BIN_RAW_AUDIO 1
+#define THALOVANT_HM_BIN_NUMPY_IMAGE 2
+#define THALOVANT_HM_BIN_FILE 3
+#define THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE 4 /* hub answers transcribe.response */
+#define THALOVANT_HM_BIN_STT_AUDIO_HANDLE 5     /* hub handles it as an utterance */
+#define THALOVANT_HM_BIN_TTS_AUDIO 6
+#define THALOVANT_HM_BIN_METADATA_MAX 255
+/* Header bytes before the payload for `metadata_len` bytes of metadata. */
+#define THALOVANT_HM_BIN_HEADER_LEN(metadata_len) ((size_t)(metadata_len) + 3u)
+
+/*
+ * Write the header of a BINARY message -- everything before the payload --
+ * for `metadata` (`metadata_len` bytes of JSON object text; may be NULL when
+ * the length is 0) and `bin_type` (0..15). The caller appends the payload
+ * bytes right after it, so audio is never copied through this function.
+ * `{"lang":"fr-fr"}` with type 4 gives
+ * 09 81 07 b2 26 c6 16 e6 72 23 a2 26 67 22 d6 67 22 27 d4.
+ *
+ * Zero-length metadata gives 09 80 <type>. hivemind_bus_client 1.2 and later
+ * read it as {}; older hub clients cannot parse it, so pass "{}" when the hub
+ * version is unknown.
+ *
+ * Returns THALOVANT_OK with *out_len = metadata_len + 3,
+ * THALOVANT_ERR_INVALID for metadata over THALOVANT_HM_BIN_METADATA_MAX
+ * bytes, a bin_type over 15 or NULL arguments, or THALOVANT_ERR_NOMEM when
+ * `cap` is too small.
+ */
+int thalovant_wire_binary_payload_header(const char *metadata, size_t metadata_len,
+                                         unsigned bin_type, uint8_t *out, size_t cap,
+                                         size_t *out_len);
+
+typedef struct {
+    unsigned bin_type;           /* 0..15, THALOVANT_HM_BIN_* */
+    int version;                 /* -1 unversioned, else the frame's version (0 or 1) */
+    bool metadata_compressed;    /* zlib metadata: not inflated, metadata is "" */
+    size_t metadata_len;         /* bytes written to the metadata buffer */
+    const uint8_t *payload;      /* points into the frame */
+    size_t payload_len;
+} thalovant_wire_binary_payload;
+
+/*
+ * Read a BINARY message, unversioned (as the encoder above writes it) or
+ * versioned (protocol version 0 or 1). The metadata is un-shifted into
+ * `metadata` (NUL-terminated JSON text); `out->payload` points into `frame`.
+ *
+ * Returns THALOVANT_OK, or:
+ *   THALOVANT_ERR_INVALID     not a BINARY message (another WIRE-1 type, a
+ *                             truncated frame, a payload off a byte
+ *                             boundary) or NULL arguments
+ *   THALOVANT_ERR_NOMEM       `metadata_cap` is smaller than the metadata + 1
+ *   THALOVANT_ERR_UNSUPPORTED a protocol version above 1; or zlib-compressed
+ *                             metadata, which is not inflated -- `out` still
+ *                             carries bin_type and the payload (the clip is
+ *                             never compressed), metadata_compressed is true
+ *                             and `metadata` is ""
+ */
+int thalovant_wire_binary_payload_parse(const uint8_t *frame, size_t len, char *metadata,
+                                        size_t metadata_cap, thalovant_wire_binary_payload *out);
 
 /* msg_type <-> integer id mapping used by the binary frame. */
 int thalovant_wire_msg_type_id(const char *msg_type); /* -1 when unknown */
