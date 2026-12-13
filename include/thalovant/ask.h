@@ -117,6 +117,25 @@ int thalovant_ask_build_payload_with_hints(const thalovant_ask_request *request,
 int thalovant_ask_build_frame_with_hints(const thalovant_ask_request *request,
     const thalovant_ask_hints *hints, char *out, size_t cap);
 
+/* The device's regional settings (0.10.0), at the top of the message context,
+ * where the hub's skills read a device's own settings (the session carries the
+ * hub's): system_unit "metric"/"imperial", temperature_unit
+ * "celsius"/"fahrenheit", time_format "full" (24 h)/"half" (12 h), date_format
+ * "DMY"/"MDY"/"YMD" (OVOS's names). Each is trimmed; NULL or blank leaves it
+ * out; longer than THALOVANT_ASK_REGION_HINT_MAX bytes is THALOVANT_ERR_INVALID.
+ * A NULL region (or hints) builds what the *_with_hints functions build. */
+#define THALOVANT_ASK_REGION_HINT_MAX 16
+typedef struct {
+    const char *system_unit;
+    const char *temperature_unit;
+    const char *time_format;
+    const char *date_format;
+} thalovant_ask_region;
+int thalovant_ask_build_payload_with_region(const thalovant_ask_request *request,
+    const thalovant_ask_hints *hints, const thalovant_ask_region *region, char *out, size_t cap);
+int thalovant_ask_build_frame_with_region(const thalovant_ask_request *request,
+    const thalovant_ask_hints *hints, const thalovant_ask_region *region, char *out, size_t cap);
+
 #define THALOVANT_AUDIO_CLIP_MAX (4u * 1024u * 1024u)
 #define THALOVANT_REPLY_MEDIA_MAX (16u * 1024u * 1024u)
 /* Decode only embedded hexadecimal bytes. Scratch holds the JSON-unescaped

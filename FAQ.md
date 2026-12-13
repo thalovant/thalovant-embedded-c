@@ -1,5 +1,8 @@
 # FAQ: thalovant-embedded-c
 
+**How does a device tell the hub its units and clock (metric or imperial, 24 or 12 hours)?**
+Build the ask with `thalovant_ask_build_frame_with_region()` and a `thalovant_ask_region` (`system_unit`, `temperature_unit`, `time_format`, `date_format`, OVOS's values). They go at the top of the message context, where the Thalovant skills read them (thalovant-skill-weather `_units()`, thalovant-skill-date-time `_clock_for()`): HiveMind and ovos-core rebuild `session` with the hub's own defaults, so a device's setting cannot travel there.
+
 **Can I manage chat apps (Telegram, Discord, Matrix, Mattermost, Twitch bridges) with this SDK?**
 No. Chat apps are managed from the console, the Python, Node, Go and Rust SDKs, or the MCP server. `contracts/sdk-parity.json` records the `chat-apps` capability as not applicable here.
 

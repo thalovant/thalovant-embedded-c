@@ -113,6 +113,25 @@ static int validate_hint(const char *json, thalovant_json_type type)
 int thalovant_ask_build_payload_with_hints(const thalovant_ask_request *request,
     const thalovant_ask_hints *hints, char *out, size_t cap)
 {
+    return thalovant_ask_build_payload_with_region(request, hints, NULL, out, cap);
+}
+
+int thalovant_ask_build_payload_with_region(const thalovant_ask_request *request,
+    const thalovant_ask_hints *hints, const thalovant_ask_region *region, char *out, size_t cap)
+{
+    const char *region_names[] = {"system_unit", "temperature_unit", "time_format", "date_format"};
+    const char *region_values[] = {NULL, NULL, NULL, NULL};
+    if (region != NULL) {
+        region_values[0] = region->system_unit;
+        region_values[1] = region->temperature_unit;
+        region_values[2] = region->time_format;
+        region_values[3] = region->date_format;
+        for (size_t i = 0; i < 4; i++) {
+            const char *hint = region_values[i];
+            if (hint != NULL && trimmed(&hint) > THALOVANT_ASK_REGION_HINT_MAX)
+                return THALOVANT_ERR_INVALID;
+        }
+    }
     if (request == NULL || out == NULL || request->text == NULL || request->text[0] == '\0' ||
         request->session_id == NULL || request->request_id == NULL) {
         return THALOVANT_ERR_INVALID;
@@ -163,6 +182,16 @@ int thalovant_ask_build_payload_with_hints(const thalovant_ask_request *request,
         if ((rc = append(out, cap, &pos, ",\"location\":")) != THALOVANT_OK) return rc;
         if ((rc = append(out, cap, &pos, hints->location_json)) != THALOVANT_OK) return rc;
     }
+    for (size_t i = 0; i < 4; i++) {
+        const char *hint = region_values[i];
+        if (hint == NULL) continue;
+        size_t size = trimmed(&hint);
+        if (size == 0) continue;
+        if ((rc = append(out, cap, &pos, ",\"")) != THALOVANT_OK) return rc;
+        if ((rc = append(out, cap, &pos, region_names[i])) != THALOVANT_OK) return rc;
+        if ((rc = append(out, cap, &pos, "\":")) != THALOVANT_OK) return rc;
+        if ((rc = append_json_range(out, cap, &pos, hint, size)) < 0) return rc;
+    }
     if ((rc = append(out, cap, &pos, "}}")) != THALOVANT_OK) return rc;
     return (int)pos;
 }
@@ -175,13 +204,19 @@ int thalovant_ask_build_frame(const thalovant_ask_request *request, char *out, s
 int thalovant_ask_build_frame_with_hints(const thalovant_ask_request *request,
     const thalovant_ask_hints *hints, char *out, size_t cap)
 {
+    return thalovant_ask_build_frame_with_region(request, hints, NULL, out, cap);
+}
+
+int thalovant_ask_build_frame_with_region(const thalovant_ask_request *request,
+    const thalovant_ask_hints *hints, const thalovant_ask_region *region, char *out, size_t cap)
+{
     if (out == NULL || cap == 0) return THALOVANT_ERR_INVALID;
     /* Serialize the default bus envelope directly around the caller-buffer
      * payload. Existing Node wire fixtures cover the field order and defaults. */
     size_t pos = 0;
     int rc = append(out, cap, &pos, "{\"msg_type\":\"bus\",\"payload\":");
     if (rc < 0) return rc;
-    rc = thalovant_ask_build_payload_with_hints(request, hints, out + pos, cap - pos);
+    rc = thalovant_ask_build_payload_with_region(request, hints, region, out + pos, cap - pos);
     if (rc < 0) return rc;
     pos += (size_t)rc;
     rc = append(out, cap, &pos, ",\"metadata\":{},\"route\":[],\"node\":null,\"target_site_id\":null,\"target_pubkey\":null,\"source_peer\":null}");

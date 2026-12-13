@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 - 2026-12-13
+
+- `thalovant_ask_build_payload_with_region()` and `thalovant_ask_build_frame_with_region()` (`thalovant/ask.h`) add a device's regional settings at the top of the message context: `system_unit` ("metric"/"imperial"), `temperature_unit` ("celsius"/"fahrenheit"), `time_format` ("full" for 24 h, "half" for 12 h) and `date_format` ("DMY"/"MDY"/"YMD"), OVOS's names. The hub's skills read a device's own settings there; the session carries the hub's. A new `thalovant_ask_region` struct holds them, so `thalovant_ask_hints` and every caller's initializer are unchanged. Each value is trimmed, a blank one is left out, one longer than `THALOVANT_ASK_REGION_HINT_MAX` (16) bytes is `THALOVANT_ERR_INVALID`. With a NULL region the frame is byte for byte what `*_with_hints` builds (tested).
+
 ## 0.9.0 - 2026-12-08
 
 - `thalovant_json_canonicalize()` (`thalovant/json.h`) writes the canonical JSON the Noise prologue needs (`docs/noise-v3.md`, step 3): the bytes of Python `json.dumps(sort_keys=True, separators=(',', ':'), ensure_ascii=False)`. Keys sort recursively by code point, compared unescaped; `\uXXXX` becomes UTF-8 with surrogate pairs joined; only `"`, `\`, the short escapes and other control characters stay escaped (`\u00xx`, lowercase); `/` is not escaped. The caller provides the token pool and output buffer, and the function keeps no state, so it is reentrant. Fractions, exponents, `-0` and lone surrogates return `THALOVANT_ERR_UNSUPPORTED`; duplicate keys return `THALOVANT_ERR_INVALID`; malformed JSON, invalid UTF-8 and trailing bytes return `THALOVANT_ERR_JSON`. Tested against the Node SDK Noise fixture: the HELLO and offer, given out of order and with `\u00e9` escaped, canonicalize to the first bytes of all four recorded prologues. A differential run against CPython agreed on 6000 random documents.

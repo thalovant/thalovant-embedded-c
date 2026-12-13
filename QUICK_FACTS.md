@@ -3,7 +3,8 @@
 | Fact | Value |
 | :--- | :--- |
 | Package | libthalovant (static library, include/thalovant) |
-| Version | 0.9.0 (VERSION) |
+| Version | 0.10.0 (VERSION) |
+| Regional ask fields | `thalovant_ask_region`, `thalovant_ask_build_payload_with_region()`, `thalovant_ask_build_frame_with_region()` (`include/thalovant/ask.h`); top-level context `system_unit`, `temperature_unit`, `time_format`, `date_format`; at most 16 bytes each (`THALOVANT_ASK_REGION_HINT_MAX`) |
 | Public surface | caller-buffer wire functions (include/thalovant) |
 | Parity | consumer of the Python reference; acknowledges digest `1e56099da5db` in `contracts/sdk-parity.json` |
 | Noise prologue | `thalovant_json_canonicalize()` (`include/thalovant/json.h`, `src/json_canonical.c`): Python `json.dumps(sort_keys=True, separators=(',',':'), ensure_ascii=False)` bytes |
