@@ -3,6 +3,8 @@
  * for client.ask("what time is it") with pinned session/request ids
  * (captured from dist/src via JSON.stringify).
  */
+#include <stdarg.h>
+#include <stdbool.h>
 #include <stdio.h>
 
 #include "harness.h"
@@ -263,21 +265,37 @@ static void test_reply_claims(void)
       CHECK_INT_EQ(thalovant_ask_event_pipeline_id(bad, strlen(bad), NULL, out, sizeof(out)), THALOVANT_ERR_INVALID); CHECK_STR_EQ(out, ""); }
 }
 
+/* Appends to a test frame; false (and nothing written past the end) when it
+ * would not fit. */
+static bool frame_append(char *buf, size_t cap, size_t *len, const char *fmt, ...)
+{
+    if (*len >= cap) return false;
+    va_list ap;
+    va_start(ap, fmt);
+    int w = vsnprintf(buf + *len, cap - *len, fmt, ap);
+    va_end(ap);
+    if (w < 0 || (size_t)w >= cap - *len) return false;
+    *len += (size_t)w;
+    return true;
+}
+
 /* A speak that carries a screen card (a forecast: hours and days) needs more
  * than the default 256 tokens; with a pool it is read (0.11.0). */
 static void test_classify_with_token_pool(void)
 {
     static char frame[16384];
-    size_t n = (size_t)snprintf(frame, sizeof(frame),
+    size_t n = 0;
+    bool fits = frame_append(frame, sizeof(frame), &n, "%s",
         "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"ovos.utterance.speak\",\"data\":"
         "{\"utterance\":\"In Saint-Zo\u00e9 it is -2 degrees.\",\"meta\":{\"display\":{\"hours\":[");
-    for (int i = 0; i < 40; i++) {
-        n += (size_t)snprintf(frame + n, sizeof(frame) - n, "%s{\"label\":\"%d h\",\"icon\":\"rain\",\"temp\":\"%d\"}",
-                              i ? "," : "", i, i - 3);
+    for (int i = 0; i < 40 && fits; i++) {
+        fits = frame_append(frame, sizeof(frame), &n, "%s{\"label\":\"%d h\",\"icon\":\"rain\",\"temp\":\"%d\"}",
+                            i ? "," : "", i, i - 3);
     }
-    n += (size_t)snprintf(frame + n, sizeof(frame) - n,
+    fits = fits && frame_append(frame, sizeof(frame), &n, "%s",
         "]},\"skill\":\"thalovant-skill-weather.thalovant\"}},\"context\":{\"request_id\":\"req-1\","
         "\"skill_id\":\"thalovant-skill-weather.thalovant\"}}}");
+    CHECK(fits);
     int need = thalovant_json_count(frame, n);
     CHECK(need > THALOVANT_ASK_STACK_TOKENS);
     CHECK_INT_EQ(thalovant_ask_token_cap(), THALOVANT_ASK_STACK_TOKENS);

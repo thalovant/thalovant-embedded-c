@@ -109,7 +109,7 @@
       "status": "required",
       "tests": {
         "tests/reply_claim_vectors.h": "fbab3a5e9a94c590593e3e9bca5c9a0687296d733863341bdaa9642fe17467b9",
-        "tests/test_ask.c": "169acc9366fc0dd3c6814bfb0a760ee8beefaf9c99ec192c5afaba64a222f8b7",
+        "tests/test_ask.c": "15e65f3c73f4d8f9f6d524e8296cb7c11ae742359991e709ae2248fb103d2024",
         "tests/test_intents.c": "9eb92a84ca205f406eee79e648ca09056d908d69b5d1978fa016cd2525486e1c",
         "tests/test_noise.c": "3e5c22b46d4bf071cfc242c16970f011eb747d40e12b2e7f39cd762940850e39",
         "tests/test_request_helpers.c": "52f4dfe57168f64372c8b34fdf5cec1490ab51f103d3f278c86f273a139ed502",
