@@ -43,6 +43,11 @@ typedef struct {
  */
 int thalovant_json_parse(const char *js, size_t len, thalovant_json_tok *toks, int max_toks);
 
+/* How many tokens thalovant_json_parse() needs for `js`, without storing any
+ * (0.11.0): to size a pool, or to log what a frame that did not fit needed.
+ * Negative on invalid JSON or input, as thalovant_json_parse(). */
+int thalovant_json_count(const char *js, size_t len);
+
 /* Index one past the subtree rooted at `idx` (i.e. the next sibling). */
 int thalovant_json_skip(const thalovant_json_tok *toks, int count, int idx);
 

@@ -272,6 +272,33 @@ static int extract_text(const char *js, const thalovant_json_tok *toks, int coun
     return THALOVANT_OK;
 }
 
+/* The tokens the event functions parse a hub frame into: the caller's pool
+ * when one is set (thalovant_ask_use_tokens), else a stack array of
+ * THALOVANT_ASK_STACK_TOKENS. */
+static thalovant_json_tok *s_event_pool;
+static int s_event_pool_cap;
+
+void thalovant_ask_use_tokens(thalovant_json_tok *pool, int cap)
+{
+    if (pool == NULL || cap <= 0) {
+        s_event_pool = NULL;
+        s_event_pool_cap = 0;
+        return;
+    }
+    s_event_pool = pool;
+    s_event_pool_cap = cap;
+}
+
+int thalovant_ask_token_cap(void)
+{
+    return s_event_pool != NULL ? s_event_pool_cap : THALOVANT_ASK_STACK_TOKENS;
+}
+
+#define EVENT_TOKENS(name)                                                                   \
+    thalovant_json_tok name##_stack[THALOVANT_ASK_STACK_TOKENS];                             \
+    thalovant_json_tok *name = s_event_pool != NULL ? s_event_pool : name##_stack;           \
+    const int name##_cap = s_event_pool != NULL ? s_event_pool_cap : THALOVANT_ASK_STACK_TOKENS
+
 int thalovant_ask_classify(const char *frame_json, size_t len, const char *request_id,
                            thalovant_ask_event *out)
 {
@@ -281,8 +308,8 @@ int thalovant_ask_classify(const char *frame_json, size_t len, const char *reque
     memset(out, 0, sizeof(*out));
     out->kind = THALOVANT_ASK_IGNORE;
 
-    thalovant_json_tok toks[THALOVANT_WIRE_MAX_TOKENS];
-    int count = thalovant_json_parse(frame_json, len, toks, THALOVANT_WIRE_MAX_TOKENS);
+    EVENT_TOKENS(toks);
+    int count = thalovant_json_parse(frame_json, len, toks, toks_cap);
     if (count < 0) {
         return count;
     }
@@ -393,23 +420,23 @@ int thalovant_ask_normalize_text(char *text)
 
 
 static int event_tokens(const char *frame, size_t len, const char *request_id,
-    thalovant_json_tok *tokens, thalovant_ask_kind *kind)
+    thalovant_json_tok *tokens, int cap, thalovant_ask_kind *kind)
 {
     thalovant_ask_event event;
     int rc = thalovant_ask_classify(frame, len, request_id, &event);
     if (rc < 0) return rc;
     if (event.kind == THALOVANT_ASK_IGNORE) return THALOVANT_ERR_MISSING;
     *kind = event.kind;
-    return thalovant_json_parse(frame, len, tokens, THALOVANT_WIRE_MAX_TOKENS);
+    return thalovant_json_parse(frame, len, tokens, cap);
 }
 
 int thalovant_ask_audio_decode(const char *frame, size_t len, const char *request_id,
     char *scratch, size_t scratch_cap, uint8_t *out, size_t out_cap)
 {
     if (frame == NULL || scratch == NULL || out == NULL) return THALOVANT_ERR_INVALID;
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, request_id, tokens, &kind);
+    int count = event_tokens(frame, len, request_id, tokens, tokens_cap, &kind);
     if (count < 0) return count;
     if (kind != THALOVANT_ASK_AUDIO) return THALOVANT_ERR_MISSING;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");
@@ -446,9 +473,9 @@ int thalovant_ask_event_language(const char *frame, size_t len, const char *requ
 {
     if (frame == NULL || out == NULL || cap == 0) return THALOVANT_ERR_INVALID;
     out[0] = '\0';
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, request_id, tokens, &kind);
+    int count = event_tokens(frame, len, request_id, tokens, tokens_cap, &kind);
     if (count < 0) return count;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");
     int data = thalovant_json_object_get(frame, tokens, count, payload, "data");
@@ -483,9 +510,9 @@ static int event_context_identifier(const char *frame, size_t len, const char *r
 {
     if (frame == NULL || out == NULL || cap == 0) return THALOVANT_ERR_INVALID;
     out[0] = '\0';
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, request_id, tokens, &kind);
+    int count = event_tokens(frame, len, request_id, tokens, tokens_cap, &kind);
     if (count < 0) return count;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");
     int context = thalovant_json_object_get(frame, tokens, count, payload, "context");
@@ -512,9 +539,9 @@ int thalovant_ask_event_skill_id(const char *frame, size_t len, const char *requ
 
 bool thalovant_ask_event_claim_asserted(const char *frame, size_t len, const char *request_id)
 {
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, request_id, tokens, &kind);
+    int count = event_tokens(frame, len, request_id, tokens, tokens_cap, &kind);
     if (count < 0 || kind != THALOVANT_ASK_SPEAK) return false;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");
     int data = thalovant_json_object_get(frame, tokens, count, payload, "data");
@@ -565,9 +592,9 @@ int thalovant_ask_refusal(const char *frame, size_t len, const char *request_id,
 {
     if (frame == NULL || out == NULL) return THALOVANT_ERR_INVALID;
     memset(out, 0, sizeof(*out));
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, request_id, tokens, &kind);
+    int count = event_tokens(frame, len, request_id, tokens, tokens_cap, &kind);
     if (count < 0) return count;
     if (kind != THALOVANT_ASK_POLICY_DENIED) return THALOVANT_ERR_MISSING;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");
@@ -598,9 +625,9 @@ int thalovant_ask_refusal_allowed(const char *frame, size_t len, size_t index, c
 {
     if (frame == NULL || out == NULL || cap == 0) return THALOVANT_ERR_INVALID;
     out[0] = '\0';
-    thalovant_json_tok tokens[THALOVANT_WIRE_MAX_TOKENS];
+    EVENT_TOKENS(tokens);
     thalovant_ask_kind kind;
-    int count = event_tokens(frame, len, NULL, tokens, &kind);
+    int count = event_tokens(frame, len, NULL, tokens, tokens_cap, &kind);
     if (count < 0) return count;
     if (kind != THALOVANT_ASK_POLICY_DENIED) return THALOVANT_ERR_MISSING;
     int payload = thalovant_json_object_get(frame, tokens, count, 0, "payload");

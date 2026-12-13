@@ -377,8 +377,23 @@ static void test_scan_requires_separators(void)
     CHECK_INT_EQ(thalovant_json_scan_key(spaced_obj, &tok, "b", &value), THALOVANT_OK);
 }
 
+/* thalovant_json_count: the tokens thalovant_json_parse needs, none stored. */
+static void test_json_count(void)
+{
+    const char *js = "{\"a\":[1,2,{\"b\":\"c\"}],\"d\":null}";
+    thalovant_json_tok toks[32];
+    int parsed = thalovant_json_parse(js, strlen(js), toks, 32);
+    CHECK(parsed > 0);
+    CHECK_INT_EQ(thalovant_json_count(js, strlen(js)), parsed);
+    CHECK_INT_EQ(thalovant_json_parse(js, strlen(js), toks, parsed - 1), THALOVANT_ERR_NOMEM);
+    CHECK(thalovant_json_count("{\"a\":", 5) < 0);
+    CHECK_INT_EQ(thalovant_json_count(NULL, 0), THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(thalovant_json_count("[] x", 4), THALOVANT_ERR_JSON);
+}
+
 void tlv_test_json(void)
 {
+    test_json_count();
     test_basic_parse();
     test_syntax_errors();
     test_number_grammar_and_range();

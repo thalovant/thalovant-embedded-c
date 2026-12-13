@@ -64,6 +64,12 @@
 #ifndef THALOVANT_WIRE_MAX_TOKENS
 #define THALOVANT_WIRE_MAX_TOKENS 256
 #endif
+/* The stack array the ask event functions parse a hub frame into when no
+ * pool is set (thalovant_ask_use_tokens). A device that always sets a pool
+ * may define it as 1 to keep those functions' stack small. */
+#ifndef THALOVANT_ASK_STACK_TOKENS
+#define THALOVANT_ASK_STACK_TOKENS THALOVANT_WIRE_MAX_TOKENS
+#endif
 
 /* Wire frame scalar fields. */
 #ifndef THALOVANT_MSG_TYPE_MAX
