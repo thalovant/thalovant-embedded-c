@@ -65,6 +65,31 @@ static void regional_hints(void)
     /* Without other hints too. */
     CHECK(thalovant_ask_build_frame_with_region(&request,NULL,&region,output,sizeof(output)) > 0);
     CHECK(strstr(output,"\"time_format\":\"full\"") != NULL && strstr(output,"stt_lang") == NULL);
+    /* The whole payload, byte for byte. No reference SDK sends a region (the
+     * board is the only device that does), so this is the contract itself:
+     * the plain request's context, then the hints, then the region. */
+    char whole[2048];
+    static const char expected_with_hints[] =
+        "{\"type\":\"recognizer_loop:utterance\",\"data\":{\"utterances\":[\"weather\"],\"lang\":\"en-us\"},"
+        "\"context\":{\"request_id\":\"r\",\"thalovant_request_id\":\"r\",\"session\":{\"session_id\":\"s\","
+        "\"lang\":\"en-us\",\"request_id\":\"r\"},\"stt_lang\":\"fr-ca\",\"system_unit\":\"metric\","
+        "\"temperature_unit\":\"celsius\",\"time_format\":\"full\",\"date_format\":\"YMD\"}}";
+    CHECK_INT_EQ(thalovant_ask_build_payload_with_region(&request,&hints,&region,whole,sizeof(whole)),
+                 (int)strlen(expected_with_hints));
+    CHECK_STR_EQ(whole,expected_with_hints);
+    static const char expected_alone[] =
+        "{\"type\":\"recognizer_loop:utterance\",\"data\":{\"utterances\":[\"weather\"],\"lang\":\"en-us\"},"
+        "\"context\":{\"request_id\":\"r\",\"thalovant_request_id\":\"r\",\"session\":{\"session_id\":\"s\","
+        "\"lang\":\"en-us\",\"request_id\":\"r\"},\"system_unit\":\"metric\",\"temperature_unit\":\"celsius\","
+        "\"time_format\":\"full\",\"date_format\":\"YMD\"}}";
+    CHECK_INT_EQ(thalovant_ask_build_payload_with_region(&request,NULL,&region,whole,sizeof(whole)),
+                 (int)strlen(expected_alone));
+    CHECK_STR_EQ(whole,expected_alone);
+    /* A NULL region: the hints-only payload, byte for byte. */
+    char hinted[2048];
+    CHECK(thalovant_ask_build_payload_with_hints(&request,&hints,hinted,sizeof(hinted)) > 0);
+    CHECK(thalovant_ask_build_payload_with_region(&request,&hints,NULL,whole,sizeof(whole)) > 0);
+    CHECK_STR_EQ(whole,hinted);
     /* Blank is left out; a quote is escaped; too long is refused. */
     region.date_format = "  ";
     region.time_format = "ha\"lf";

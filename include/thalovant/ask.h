@@ -123,7 +123,8 @@ int thalovant_ask_build_frame_with_hints(const thalovant_ask_request *request,
  * "celsius"/"fahrenheit", time_format "full" (24 h)/"half" (12 h), date_format
  * "DMY"/"MDY"/"YMD" (OVOS's names). Each is trimmed; NULL or blank leaves it
  * out; longer than THALOVANT_ASK_REGION_HINT_MAX bytes is THALOVANT_ERR_INVALID.
- * A NULL region (or hints) builds what the *_with_hints functions build. */
+ * A NULL region builds exactly what the *_with_hints functions build. NULL
+ * hints leave out only the hints: a region given is still written. */
 #define THALOVANT_ASK_REGION_HINT_MAX 16
 typedef struct {
     const char *system_unit;
