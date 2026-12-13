@@ -44,6 +44,9 @@ static void skip_ws(tlv_parser *p)
 
 static int alloc_tok(tlv_parser *p, thalovant_json_type type, int parent)
 {
+    if (p->toks == NULL) {
+        return p->count++; /* counting only (thalovant_json_count) */
+    }
     if (p->count >= p->max) {
         return THALOVANT_ERR_NOMEM;
     }
@@ -94,7 +97,8 @@ static int string_end(const char *js, size_t len, size_t pos, size_t *close)
                     }
                 }
                 pos += 4;
-            } else if (strchr("\"\\/bfnrt", esc) == NULL) {
+            } else if (esc == '\0' || strchr("\"\\/bfnrt", esc) == NULL) {
+                /* strchr() finds the terminator for a NUL: refuse it first. */
                 return THALOVANT_ERR_JSON;
             }
         }
@@ -116,7 +120,7 @@ static int parse_string(tlv_parser *p, int parent)
     if (rc != THALOVANT_OK) {
         return rc;
     }
-    p->toks[idx].end = (int)close;
+    if (p->toks != NULL) p->toks[idx].end = (int)close;
     p->pos = close + 1;
     return idx;
 }
@@ -179,7 +183,7 @@ static int parse_primitive(tlv_parser *p, int parent)
     if (rc != THALOVANT_OK) {
         return rc;
     }
-    p->toks[idx].end = (int)p->pos;
+    if (p->toks != NULL) p->toks[idx].end = (int)p->pos;
     return idx;
 }
 
@@ -196,7 +200,7 @@ static int parse_container(tlv_parser *p, int parent, int depth, bool object)
     skip_ws(p);
     if (p->pos < p->len && p->js[p->pos] == close) {
         p->pos++;
-        p->toks[idx].end = (int)p->pos;
+        if (p->toks != NULL) p->toks[idx].end = (int)p->pos;
         return idx;
     }
     for (;;) {
@@ -221,14 +225,14 @@ static int parse_container(tlv_parser *p, int parent, int depth, bool object)
             if (value < 0) {
                 return value;
             }
-            p->toks[key].size = 1;
+            if (p->toks != NULL) p->toks[key].size = 1;
         } else {
             int value = parse_value(p, idx, depth + 1);
             if (value < 0) {
                 return value;
             }
         }
-        p->toks[idx].size++;
+        if (p->toks != NULL) p->toks[idx].size++;
         skip_ws(p);
         if (p->pos >= p->len) {
             return THALOVANT_ERR_JSON;
@@ -239,7 +243,7 @@ static int parse_container(tlv_parser *p, int parent, int depth, bool object)
         }
         if (p->js[p->pos] == close) {
             p->pos++;
-            p->toks[idx].end = (int)p->pos;
+            if (p->toks != NULL) p->toks[idx].end = (int)p->pos;
             return idx;
         }
         return THALOVANT_ERR_JSON;
@@ -274,6 +278,23 @@ int thalovant_json_parse(const char *js, size_t len, thalovant_json_tok *toks, i
         return THALOVANT_ERR_INVALID;
     }
     tlv_parser p = { js, len, 0, toks, max_toks, 0 };
+    int root = parse_value(&p, -1, 0);
+    if (root < 0) {
+        return root;
+    }
+    skip_ws(&p);
+    if (p.pos != p.len) {
+        return THALOVANT_ERR_JSON;
+    }
+    return p.count;
+}
+
+int thalovant_json_count(const char *js, size_t len)
+{
+    if (js == NULL || len > (size_t)INT_MAX) {
+        return THALOVANT_ERR_INVALID;
+    }
+    tlv_parser p = { js, len, 0, NULL, INT_MAX, 0 };
     int root = parse_value(&p, -1, 0);
     if (root < 0) {
         return root;

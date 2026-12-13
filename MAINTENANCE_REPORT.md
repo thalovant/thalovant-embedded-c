@@ -1,5 +1,32 @@
 # Maintenance Report
 
+## 2026-12-13: hub frames larger than 256 tokens (0.11.0)
+
+**Why:** on the owner's Thalovant Mini, a weather question ended with no answer: "first sentence -1, first sound -1" about 0.45 s after the words came back. Reproduced off the device:
+- Thalovant Weather 0.7.3 (the hub's version) answered the board's own frame.
+- Its `ovos.utterance.speak`, which carries the forecast card (12 hours, 5 days), is 401 tokens (6.4 KB). `thalovant_ask_classify()` parsed it into a 256-token stack array and returned `THALOVANT_ERR_NOMEM`, and the firmware dropped it.
+- The `ovos.utterance.handled` after it (123 tokens) closed the turn.
+
+**What changed:**
+- `thalovant_ask_use_tokens()` and `thalovant_ask_token_cap()` (`include/thalovant/ask.h`, `src/ask.c`): the event functions parse into a caller's pool when one is set, else into the old stack array (`THALOVANT_ASK_STACK_TOKENS`, default 256). Builders are not affected.
+- `thalovant_json_count()` (`src/json.c`): the tokenizer runs without storing tokens, to size a pool or to log what a frame needed.
+
+**Parity:** `contracts/sdk-parity.json` evidence hashes were refreshed for the changed files. The capabilities that cite them do not change: no reference SDK has a token limit.
+
+**Verification:**
+- `make test` (gcc) and `make test CC=clang`: 19688 checks, 0 failures.
+- CodeRabbit found that the string validator took a backslash followed by a raw NUL for an escape (`strchr()` matches the terminator). Older than this release, and reachable through the new `thalovant_json_count()` too. Fixed in `string_end()` (`src/json.c`); the new checks in `test_json_count` failed before the fix (2 failures) and pass after.
+- CodeQL flagged the first version of the new test (snprintf lengths added without a bound check, `tests/test_ask.c`); it now appends through `frame_append()`, which stops at the buffer's end and fails the test.
+- New tests:
+  - `test_classify_with_token_pool` (`tests/test_ask.c`): a 40-hour card is `ERR_NOMEM` on the stack, read with a pool, `ERR_NOMEM` with a pool one token short, read again with an exact pool, and back on the stack after `NULL`. `event_skill_id` is read through the pool.
+  - `test_json_count` (`tests/test_json.c`).
+
+### Transparency Report
+
+- **AI Model:** Claude Opus 5.5 (Claude Code).
+- **Actions Taken:** reproduced the silent turn off the device, wrote the pool, the counter, the tests, the version bump and these notes.
+- **Oversight:** asked for by the coordinating session after the owner's report; review in the pull request.
+
 ## 2026-12-13: a device's units and clock in the ask (0.10.0)
 
 **What changed:** `thalovant_ask_region` and two builders, `thalovant_ask_build_payload_with_region()` and `thalovant_ask_build_frame_with_region()` (`include/thalovant/ask.h`, `src/ask.c`), put `system_unit`, `temperature_unit`, `time_format` and `date_format` at the top of an ask's context. The Thalovant Mini (thalovant-esp32) sends what its owner chose in the dashboard (thalovant-api `GET /v1/clients/{id}/region`). A separate struct, not new fields in `thalovant_ask_hints`: positional initializers of the hints struct (this repository's own tests have them) would otherwise fail `-Wextra -Werror` with missing-field-initializers. The `*_with_hints` builders now call the new ones with a NULL region; their output is unchanged, which `regional_hints()` in `tests/test_request_helpers.c` checks byte for byte.

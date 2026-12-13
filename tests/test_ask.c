@@ -3,6 +3,10 @@
  * for client.ask("what time is it") with pinned session/request ids
  * (captured from dist/src via JSON.stringify).
  */
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdio.h>
+
 #include "harness.h"
 #include "thalovant/ask.h"
 #include "reply_claim_vectors.h"
@@ -261,6 +265,66 @@ static void test_reply_claims(void)
       CHECK_INT_EQ(thalovant_ask_event_pipeline_id(bad, strlen(bad), NULL, out, sizeof(out)), THALOVANT_ERR_INVALID); CHECK_STR_EQ(out, ""); }
 }
 
+/* Appends to a test frame; false (and nothing written past the end) when it
+ * would not fit. */
+static bool frame_append(char *buf, size_t cap, size_t *len, const char *fmt, ...)
+{
+    if (*len >= cap) return false;
+    va_list ap;
+    va_start(ap, fmt);
+    int w = vsnprintf(buf + *len, cap - *len, fmt, ap);
+    va_end(ap);
+    if (w < 0 || (size_t)w >= cap - *len) return false;
+    *len += (size_t)w;
+    return true;
+}
+
+/* A speak that carries a screen card (a forecast: hours and days) needs more
+ * than the default 256 tokens; with a pool it is read (0.11.0). */
+static void test_classify_with_token_pool(void)
+{
+    static char frame[16384];
+    size_t n = 0;
+    bool fits = frame_append(frame, sizeof(frame), &n, "%s",
+        "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"ovos.utterance.speak\",\"data\":"
+        "{\"utterance\":\"In Saint-Zo\u00e9 it is -2 degrees.\",\"meta\":{\"display\":{\"hours\":[");
+    for (int i = 0; i < 40 && fits; i++) {
+        fits = frame_append(frame, sizeof(frame), &n, "%s{\"label\":\"%d h\",\"icon\":\"rain\",\"temp\":\"%d\"}",
+                            i ? "," : "", i, i - 3);
+    }
+    fits = fits && frame_append(frame, sizeof(frame), &n, "%s",
+        "]},\"skill\":\"thalovant-skill-weather.thalovant\"}},\"context\":{\"request_id\":\"req-1\","
+        "\"skill_id\":\"thalovant-skill-weather.thalovant\"}}}");
+    CHECK(fits);
+    int need = thalovant_json_count(frame, n);
+    CHECK(need > THALOVANT_ASK_STACK_TOKENS);
+    CHECK_INT_EQ(thalovant_ask_token_cap(), THALOVANT_ASK_STACK_TOKENS);
+
+    thalovant_ask_event event;
+    CHECK_INT_EQ(thalovant_ask_classify(frame, n, "req-1", &event), THALOVANT_ERR_NOMEM);
+
+    static thalovant_json_tok pool[1024];
+    thalovant_ask_use_tokens(pool, 1024);
+    CHECK_INT_EQ(thalovant_ask_token_cap(), 1024);
+    CHECK_INT_EQ(thalovant_ask_classify(frame, n, "req-1", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_SPEAK);
+    CHECK_STR_EQ(event.text, "In Saint-Zo\xc3\xa9 it is -2 degrees.");
+    char skill[64];
+    CHECK(thalovant_ask_event_skill_id(frame, n, "req-1", skill, sizeof(skill)) > 0);
+    CHECK_STR_EQ(skill, "thalovant-skill-weather.thalovant");
+
+    /* A pool smaller than the frame still says so. */
+    thalovant_ask_use_tokens(pool, need - 1);
+    CHECK_INT_EQ(thalovant_ask_classify(frame, n, "req-1", &event), THALOVANT_ERR_NOMEM);
+    thalovant_ask_use_tokens(pool, need);
+    CHECK_INT_EQ(thalovant_ask_classify(frame, n, "req-1", &event), THALOVANT_OK);
+
+    /* NULL goes back to the stack. */
+    thalovant_ask_use_tokens(NULL, 1024);
+    CHECK_INT_EQ(thalovant_ask_token_cap(), THALOVANT_ASK_STACK_TOKENS);
+    CHECK_INT_EQ(thalovant_ask_classify(frame, n, "req-1", &event), THALOVANT_ERR_NOMEM);
+}
+
 void tlv_test_ask(void)
 {
     test_reply_claims();
@@ -269,5 +333,6 @@ void tlv_test_ask(void)
     test_classify_speak();
     test_classify_correlation();
     test_classify_terminal_events();
+    test_classify_with_token_pool();
     test_normalize_text();
 }

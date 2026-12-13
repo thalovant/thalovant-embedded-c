@@ -52,6 +52,7 @@
 
 #include "thalovant/config.h"
 #include "thalovant/error.h"
+#include "thalovant/json.h"
 
 typedef struct {
     const char *text;       /* required, non-empty utterance */
@@ -94,6 +95,25 @@ typedef struct {
  */
 int thalovant_ask_classify(const char *frame_json, size_t len, const char *request_id,
                            thalovant_ask_event *out);
+
+/*
+ * The tokens a hub frame is parsed into (0.11.0). By default each event
+ * function (classify, audio_decode, event_language, event_pipeline_id,
+ * event_skill_id, event_claim_asserted, refusal_*) uses a stack array of
+ * THALOVANT_ASK_STACK_TOKENS (256): a speak that carries a screen card, such
+ * as a forecast with its hours and days, needs about 400 and then fails with
+ * ERR_NOMEM. With a pool set, they parse into it instead, up to `cap` tokens.
+ * Builders do not use it.
+ *
+ * The pool is shared: call the event functions from one task at a time, and
+ * keep the pool alive while it is set. NULL or cap <= 0 goes back to the stack.
+ * thalovant_json_count() says how many tokens a frame needs.
+ */
+void thalovant_ask_use_tokens(thalovant_json_tok *pool, int cap);
+
+/* The most tokens an event function can parse now: the pool's cap, or
+ * THALOVANT_ASK_STACK_TOKENS. */
+int thalovant_ask_token_cap(void);
 
 /*
  * Normalize speak text the way ask() does before collecting fragments:

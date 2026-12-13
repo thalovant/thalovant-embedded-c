@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 - 2026-12-13
+
+- `thalovant_ask_use_tokens()` (`thalovant/ask.h`) gives the ask event functions a token pool to parse hub frames into: `thalovant_ask_classify()`, `thalovant_ask_audio_decode()`, `thalovant_ask_event_*()`, `thalovant_ask_refusal_*()`. Without one they keep a stack array of `THALOVANT_ASK_STACK_TOKENS`, which defaults to `THALOVANT_WIRE_MAX_TOKENS` (256).
+  - Why: a speak that carries a screen card did not fit and came back `THALOVANT_ERR_NOMEM`. Thalovant Weather's forecast card (12 hours, 5 days) needs about 400 tokens, so the Thalovant Mini lost the sentence and heard only the end of the turn.
+  - The pool is shared, so call the event functions from one task at a time. A device that always sets a pool can define `THALOVANT_ASK_STACK_TOKENS` as 1 to keep their stack small.
+  - `thalovant_ask_token_cap()` says the current limit.
+- `thalovant_json_count()` (`thalovant/json.h`) returns the tokens `thalovant_json_parse()` needs, without storing any: use it to size a pool, or to log what a frame that did not fit needed.
+- Fixed: a backslash followed by a raw NUL byte inside a string was taken for an escape; `thalovant_json_parse()` and `thalovant_json_count()` now return `THALOVANT_ERR_JSON` for it.
+
 ## 0.10.0 - 2026-12-13
 
 - `thalovant_ask_build_payload_with_region()` and `thalovant_ask_build_frame_with_region()` (`thalovant/ask.h`) add a device's regional settings at the top of the message context: `system_unit` ("metric"/"imperial"), `temperature_unit` ("celsius"/"fahrenheit"), `time_format` ("full" for 24 h, "half" for 12 h) and `date_format` ("DMY"/"MDY"/"YMD"), OVOS's names. The hub's skills read a device's own settings there; the session carries the hub's. A new `thalovant_ask_region` struct holds them, so `thalovant_ask_hints` and every caller's initializer are unchanged. Each value is trimmed, a blank one is left out, one longer than `THALOVANT_ASK_REGION_HINT_MAX` (16) bytes is `THALOVANT_ERR_INVALID`. With a NULL region the frame is byte for byte what `*_with_hints` builds (tested).
