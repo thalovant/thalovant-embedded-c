@@ -1,5 +1,19 @@
 # Maintenance Report
 
+## 2026-12-13: a device's units and clock in the ask (0.10.0)
+
+**What changed:** `thalovant_ask_region` and two builders, `thalovant_ask_build_payload_with_region()` and `thalovant_ask_build_frame_with_region()` (`include/thalovant/ask.h`, `src/ask.c`), put `system_unit`, `temperature_unit`, `time_format` and `date_format` at the top of an ask's context. The Thalovant Mini (thalovant-esp32) sends what its owner chose in the dashboard (thalovant-api `GET /v1/clients/{id}/region`). A separate struct, not new fields in `thalovant_ask_hints`: positional initializers of the hints struct (this repository's own tests have them) would otherwise fail `-Wextra -Werror` with missing-field-initializers. The `*_with_hints` builders now call the new ones with a NULL region; their output is unchanged, which `regional_hints()` in `tests/test_request_helpers.c` checks byte for byte.
+
+**Parity:** `contracts/sdk-parity.json` evidence hashes for `include/thalovant/ask.h`, `src/ask.c` and `tests/test_request_helpers.c` were refreshed after review: the two capabilities that cite them (session conversation, not applicable; refusals) do not change. `check-sdk-parity.py --consumer thalovant-embedded-c` passes.
+
+**Verification:** `make test` (gcc): 19658 checks, 0 failures; the same with clang under AddressSanitizer and UBSan; `make vectors-strict` matches. The 32-bit build was not run here (no multilib on this machine); CI runs it.
+
+### Transparency Report
+
+- **AI Model:** Claude Opus 5.5 (Claude Code).
+- **Actions Taken:** wrote the struct, the builders, the tests, the version bump and these notes.
+- **Oversight:** asked for by the coordinating session for the owner (the Mini's units and clock); review in the pull request.
+
 ## 2026-12-08: canonical JSON and BINARY audio messages (0.9.0)
 
 **What changed:** two helpers a new ESP32 firmware carried as private copies (`thalovant-esp32/main/frames.c`) now live here, rewritten for this library's rules: caller-provided buffers and tokens, no static state, reentrant.

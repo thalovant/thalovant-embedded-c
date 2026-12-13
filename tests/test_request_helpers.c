@@ -44,6 +44,66 @@ static void location_and_hints(void)
     CHECK(thalovant_build_location(&location,place,sizeof(place)) > 0);CHECK(strstr(place,"coordinate") == NULL);
     location.city=" ";CHECK_INT_EQ(thalovant_build_location(&location,place,sizeof(place)),0);
 }
+static void regional_hints(void)
+{
+    char output[2048], plain[2048];
+    thalovant_ask_request request = {"weather",NULL,"s",NULL,"r"};
+    thalovant_ask_hints hints = {"fr-ca",NULL,NULL};
+    /* No region: exactly the hints-only frame. */
+    int plain_len = thalovant_ask_build_frame_with_hints(&request,&hints,plain,sizeof(plain));
+    CHECK(plain_len > 0);
+    CHECK_INT_EQ(thalovant_ask_build_frame_with_region(&request,&hints,NULL,output,sizeof(output)),plain_len);
+    CHECK_STR_EQ(output,plain);
+    thalovant_ask_region region = {" metric ","celsius","full","YMD"};
+    CHECK(thalovant_ask_build_frame_with_region(&request,&hints,&region,output,sizeof(output)) > 0);
+    CHECK(strstr(output,"\"stt_lang\":\"fr-ca\",\"system_unit\":\"metric\",\"temperature_unit\":\"celsius\","
+                        "\"time_format\":\"full\",\"date_format\":\"YMD\"}") != NULL);
+    /* At the top of the context, after the session closed. */
+    const char *session = strstr(output,"\"session\":{");
+    const char *unit = strstr(output,"\"system_unit\"");
+    CHECK(session != NULL && unit != NULL && strchr(session,'}') < unit);
+    /* Without other hints too. */
+    CHECK(thalovant_ask_build_frame_with_region(&request,NULL,&region,output,sizeof(output)) > 0);
+    CHECK(strstr(output,"\"time_format\":\"full\"") != NULL && strstr(output,"stt_lang") == NULL);
+    /* The whole payload, byte for byte. No reference SDK sends a region (the
+     * board is the only device that does), so this is the contract itself:
+     * the plain request's context, then the hints, then the region. */
+    char whole[2048];
+    static const char expected_with_hints[] =
+        "{\"type\":\"recognizer_loop:utterance\",\"data\":{\"utterances\":[\"weather\"],\"lang\":\"en-us\"},"
+        "\"context\":{\"request_id\":\"r\",\"thalovant_request_id\":\"r\",\"session\":{\"session_id\":\"s\","
+        "\"lang\":\"en-us\",\"request_id\":\"r\"},\"stt_lang\":\"fr-ca\",\"system_unit\":\"metric\","
+        "\"temperature_unit\":\"celsius\",\"time_format\":\"full\",\"date_format\":\"YMD\"}}";
+    CHECK_INT_EQ(thalovant_ask_build_payload_with_region(&request,&hints,&region,whole,sizeof(whole)),
+                 (int)strlen(expected_with_hints));
+    CHECK_STR_EQ(whole,expected_with_hints);
+    static const char expected_alone[] =
+        "{\"type\":\"recognizer_loop:utterance\",\"data\":{\"utterances\":[\"weather\"],\"lang\":\"en-us\"},"
+        "\"context\":{\"request_id\":\"r\",\"thalovant_request_id\":\"r\",\"session\":{\"session_id\":\"s\","
+        "\"lang\":\"en-us\",\"request_id\":\"r\"},\"system_unit\":\"metric\",\"temperature_unit\":\"celsius\","
+        "\"time_format\":\"full\",\"date_format\":\"YMD\"}}";
+    CHECK_INT_EQ(thalovant_ask_build_payload_with_region(&request,NULL,&region,whole,sizeof(whole)),
+                 (int)strlen(expected_alone));
+    CHECK_STR_EQ(whole,expected_alone);
+    /* A NULL region: the hints-only payload, byte for byte. */
+    char hinted[2048];
+    CHECK(thalovant_ask_build_payload_with_hints(&request,&hints,hinted,sizeof(hinted)) > 0);
+    CHECK(thalovant_ask_build_payload_with_region(&request,&hints,NULL,whole,sizeof(whole)) > 0);
+    CHECK_STR_EQ(whole,hinted);
+    /* Blank is left out; a quote is escaped; too long is refused. */
+    region.date_format = "  ";
+    region.time_format = "ha\"lf";
+    CHECK(thalovant_ask_build_frame_with_region(&request,&hints,&region,output,sizeof(output)) > 0);
+    CHECK(strstr(output,"date_format") == NULL);
+    CHECK(strstr(output,"\"time_format\":\"ha\\\"lf\"") != NULL);
+    region.system_unit = "0123456789abcdefg";
+    CHECK_INT_EQ(thalovant_ask_build_frame_with_region(&request,&hints,&region,output,sizeof(output)),THALOVANT_ERR_INVALID);
+    char payload[2048];
+    CHECK_INT_EQ(thalovant_ask_build_payload_with_region(&request,&hints,&region,payload,sizeof(payload)),THALOVANT_ERR_INVALID);
+    /* Too small a buffer. */
+    region.system_unit = "metric";
+    CHECK_INT_EQ(thalovant_ask_build_frame_with_region(&request,&hints,&region,output,(size_t)plain_len + 10),THALOVANT_ERR_NOMEM);
+}
 static void large_location_hint(void)
 {
     char location[2400], payload[3000], expected[3400], output[3400];
@@ -85,4 +145,4 @@ static void audio(void)
     budget.dropped = SIZE_MAX;
     CHECK(!thalovant_audio_budget_accept(&budget,SIZE_MAX));CHECK(budget.dropped == SIZE_MAX);
 }
-void tlv_test_request_helpers(void) { patterns();location_and_hints();large_location_hint();audio(); }
+void tlv_test_request_helpers(void) { patterns();location_and_hints();regional_hints();large_location_hint();audio(); }

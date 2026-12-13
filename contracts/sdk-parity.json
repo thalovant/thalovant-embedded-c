@@ -74,8 +74,8 @@
     },
     "refusal": {
       "implementation": {
-        "include/thalovant/ask.h": "96307ae139da6c2111eb1f759fcee330e13ba25ebb590a67501171a519f45b18",
-        "src/ask.c": "52c49b69af791cdce3bc788a9e149e38fcddc47335b2e14a38ef161ca5f56943"
+        "include/thalovant/ask.h": "1aed0f9148d5937e6129167c16d3d6fdad06909f4af2f275f4bccbcc8de26264",
+        "src/ask.c": "ae99a9761e9b0383b3111e9587b05a0b21175eed987d2114f863542b1446f124"
       },
       "reason": "thalovant_ask_refusal() and thalovant_ask_refusal_allowed() read a denial into caller-owned bounded buffers, including the quota numbers a spent allowance sends; thalovant_refusal_belongs_to_ask() is the shared correlation rule, with the in-flight counts caller-owned as correlation ids already are -- this library owns no sockets and no ask loop, so where a caller starts an untracked send's grace window is the caller's own. An unanswered question is already its own kind (THALOVANT_ASK_INTENT_FAILURE) and is asserted never to read as a refusal. tests/refusal_vectors.h is generated from the shared vectors by tools/generate-refusal-vectors.mjs, which CI re-checks. An ask the hub finishes without speaking (thalovant-python-sdk 0.14.1): this library raises neither a no-reply error nor a timeout. It has no ask collector, deadline or session, and no timeout code in thalovant_err that a no-reply one could be a kind of, so no error was added and no link is kept or dropped here. What is here: thalovant_ask_classify() reports ovos.utterance.handled (THALOVANT_ASK_HANDLED) apart from speech and an unmatched intent, takes it only under the ask's own request id, and returns a negative code, not a silent ignore, for speech too long to extract. How a silent ask ends is the caller's, as include/thalovant/ask.h and docs/esp32-mqtt.md say. tests/test_no_reply.c runs the four bus cases of no-reply-vectors.json through that classifier with the caller's loop written in the test, so the expected ending is the documented rule applied to the library's classification, not a library result. The two query cases are not run: this library builds no query frame, ignores msg_type query and does not classify hive.query.complete. Recording what a handled turn says about the conversation before reporting no reply does not apply: the library holds no state between asks, and its ask builders take a session_id and cannot send conversation state back (see `conversation`).",
       "status": "required",
@@ -96,10 +96,10 @@
     },
     "runtime": {
       "implementation": {
-        "include/thalovant/ask.h": "96307ae139da6c2111eb1f759fcee330e13ba25ebb590a67501171a519f45b18",
+        "include/thalovant/ask.h": "1aed0f9148d5937e6129167c16d3d6fdad06909f4af2f275f4bccbcc8de26264",
         "include/thalovant/intents.h": "082eb4ab89db4e975dc44400c9f672ae6644fb1637b2b51b0a2e2bb701988801",
         "include/thalovant/thalovant.h": "c5b83dd73f6c8caa18870d76e9fbefacee61025d236ed22da4b206fd4f25a6d7",
-        "src/ask.c": "52c49b69af791cdce3bc788a9e149e38fcddc47335b2e14a38ef161ca5f56943",
+        "src/ask.c": "ae99a9761e9b0383b3111e9587b05a0b21175eed987d2114f863542b1446f124",
         "src/intents.c": "ebc547e7ec3a74bffd63f226aaa2999fa323e28e89c7bada9ce67938d026a418",
         "src/noise.c": "207e403b46ac3d5d4388cb1331778b8b2f4cc04033cc0dcbfe60bb69d058f7b8",
         "src/request_helpers.c": "88c67dcb00d6004b0f5077a7b1bccda3056cd7638b75335e3ef8554ca2d0a0c9",
@@ -112,7 +112,7 @@
         "tests/test_ask.c": "3b5a8d4aacc73fd603f10033f1fdf6a6b9dd0bdba0f2eff1889d3fb34fc9d628",
         "tests/test_intents.c": "9eb92a84ca205f406eee79e648ca09056d908d69b5d1978fa016cd2525486e1c",
         "tests/test_noise.c": "3e5c22b46d4bf071cfc242c16970f011eb747d40e12b2e7f39cd762940850e39",
-        "tests/test_request_helpers.c": "8a75a0afd9988674ba436a7ce998ef8c2c811f724baf9a27d2583adf6b0bf32f",
+        "tests/test_request_helpers.c": "52f4dfe57168f64372c8b34fdf5cec1490ab51f103d3f278c86f273a139ed502",
         "tests/test_wire.c": "72431791c6e6d467a4e454ad6e39eb7ff9339a5086d736c20fd901020d2c7e3e",
         "tools/generate-reply-claim-vectors.mjs": "1e6a2a128a131af6e91de55833e06a6e5d86173121a62730f963e45f04857efd"
       },
