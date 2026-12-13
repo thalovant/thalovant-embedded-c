@@ -14,7 +14,8 @@
 **Parity:** `contracts/sdk-parity.json` evidence hashes were refreshed for the changed files. The capabilities that cite them do not change: no reference SDK has a token limit.
 
 **Verification:**
-- `make test` (gcc) and `make test CC=clang`: 19685 checks, 0 failures.
+- `make test` (gcc) and `make test CC=clang`: 19688 checks, 0 failures.
+- CodeRabbit found that the string validator took a backslash followed by a raw NUL for an escape (`strchr()` matches the terminator). Older than this release, and reachable through the new `thalovant_json_count()` too. Fixed in `string_end()` (`src/json.c`); the new checks in `test_json_count` failed before the fix (2 failures) and pass after.
 - CodeQL flagged the first version of the new test (snprintf lengths added without a bound check, `tests/test_ask.c`); it now appends through `frame_append()`, which stops at the buffer's end and fails the test.
 - New tests:
   - `test_classify_with_token_pool` (`tests/test_ask.c`): a 40-hour card is `ERR_NOMEM` on the stack, read with a pool, `ERR_NOMEM` with a pool one token short, read again with an exact pool, and back on the stack after `NULL`. `event_skill_id` is read through the pool.

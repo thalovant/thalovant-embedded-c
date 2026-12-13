@@ -389,6 +389,13 @@ static void test_json_count(void)
     CHECK(thalovant_json_count("{\"a\":", 5) < 0);
     CHECK_INT_EQ(thalovant_json_count(NULL, 0), THALOVANT_ERR_INVALID);
     CHECK_INT_EQ(thalovant_json_count("[] x", 4), THALOVANT_ERR_JSON);
+
+    /* A backslash followed by a raw NUL is not an escape (it once passed:
+     * strchr() matches the terminator). */
+    const char nul_escape[] = {'"', '\\', '\0', '"'};
+    CHECK_INT_EQ(thalovant_json_count(nul_escape, sizeof(nul_escape)), THALOVANT_ERR_JSON);
+    CHECK_INT_EQ(thalovant_json_parse(nul_escape, sizeof(nul_escape), toks, 32), THALOVANT_ERR_JSON);
+    CHECK_INT_EQ(thalovant_json_count("\"a\\nb\"", 6), 1);
 }
 
 void tlv_test_json(void)

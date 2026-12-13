@@ -97,7 +97,8 @@ static int string_end(const char *js, size_t len, size_t pos, size_t *close)
                     }
                 }
                 pos += 4;
-            } else if (strchr("\"\\/bfnrt", esc) == NULL) {
+            } else if (esc == '\0' || strchr("\"\\/bfnrt", esc) == NULL) {
+                /* strchr() finds the terminator for a NUL: refuse it first. */
                 return THALOVANT_ERR_JSON;
             }
         }

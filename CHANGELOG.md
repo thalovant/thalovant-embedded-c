@@ -7,6 +7,7 @@
   - The pool is shared, so call the event functions from one task at a time. A device that always sets a pool can define `THALOVANT_ASK_STACK_TOKENS` as 1 to keep their stack small.
   - `thalovant_ask_token_cap()` says the current limit.
 - `thalovant_json_count()` (`thalovant/json.h`) returns the tokens `thalovant_json_parse()` needs, without storing any: use it to size a pool, or to log what a frame that did not fit needed.
+- Fixed: a backslash followed by a raw NUL byte inside a string was taken for an escape; `thalovant_json_parse()` and `thalovant_json_count()` now return `THALOVANT_ERR_JSON` for it.
 
 ## 0.10.0 - 2026-12-13
 
