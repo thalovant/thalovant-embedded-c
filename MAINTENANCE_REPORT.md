@@ -1,5 +1,25 @@
 # Maintenance Report
 
+## 2026-12-14: CodeRabbit threads left open on #46 and #47 (docs only)
+
+A sweep of the CodeRabbit comments on this week's pull requests (2026-12-07 to 2026-12-14).
+
+**What changed** (`docs/noise-v3.md`, no code):
+- The compression-bit offsets ("second byte of an unversioned frame, third of a versioned one") are counted from the `09` byte. `thalovant_wire_binary_payload_parse()` (`src/wire_binary_payload.c`) skips zero bits before the start bit, so leading zero bytes move both offsets; the text now says so and still points to `metadata_compressed` ([#46 thread](https://github.com/thalovant/thalovant-embedded-c/pull/46#discussion_r4858418079)).
+- The chunked-audio example now ends with what to do when `thalovant_noise_encrypt()` fails: `fail()` in `src/noise.c` wipes the session and sets `failed`, so every later encrypt is refused and the hub may hold the first chunks of a message. Report it, close the transport, handshake again ([#46 thread](https://github.com/thalovant/thalovant-embedded-c/pull/46#discussion_r4858418092)).
+
+**Not changed:**
+- [#47 thread](https://github.com/thalovant/thalovant-embedded-c/pull/47#discussion_r4904286961) (reference-SDK fixtures for the regional frame): no reference SDK sends a region. `regional_hints()` in `tests/test_request_helpers.c` already compares the whole payload byte for byte, with and without hints, and the NULL-region case.
+- [#48 outside-diff finding](https://github.com/thalovant/thalovant-embedded-c/pull/48#pullrequestreview-6321245563) (escaped raw NUL): already fixed in 0.11.0 (`string_end()` in `src/json.c`, `test_json_count` in `tests/test_json.c`).
+
+**Verification:** `make test CC=gcc`, see the pull request. The edited example is documentation and is not compiled.
+
+### Transparency Report
+
+- **AI Model:** Claude Opus 5.5 (Claude Code).
+- **Actions Taken:** read each open CodeRabbit thread against `main`, checked the parser and `fail()` in the source, and wrote the two doc corrections and this entry.
+- **Oversight:** requested by the owner as a sweep of last week's CodeRabbit comments; review in the pull request, not merged by the agent.
+
 ## 2026-12-13: hub frames larger than 256 tokens (0.11.0)
 
 **Why:** on the owner's Thalovant Mini, a weather question ended with no answer: "first sentence -1, first sound -1" about 0.45 s after the words came back. Reproduced off the device:
