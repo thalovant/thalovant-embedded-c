@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.1 - 2026-12-14
+
+- Automated patch release of the unreleased changes on `main` since v0.11.0.
+
 ## 0.11.0 - 2026-12-13
 
 - `thalovant_ask_use_tokens()` (`thalovant/ask.h`) gives the ask event functions a token pool to parse hub frames into: `thalovant_ask_classify()`, `thalovant_ask_audio_decode()`, `thalovant_ask_event_*()`, `thalovant_ask_refusal_*()`. Without one they keep a stack array of `THALOVANT_ASK_STACK_TOKENS`, which defaults to `THALOVANT_WIRE_MAX_TOKENS` (256).
