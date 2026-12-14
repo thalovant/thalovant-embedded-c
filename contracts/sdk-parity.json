@@ -1,7 +1,7 @@
 {
   "capabilities": {
     "api-errors": {
-      "reason": "Embedded C is a caller-buffer wire library without a control-plane HTTP client, so no API error ever reaches it; callers that talk to the Thalovant API do so with their own HTTP stack and read its Problem+JSON body themselves.",
+      "reason": "Embedded C is a caller-buffer wire library without a control-plane HTTP client, so no API error ever reaches it; callers that talk to the Thalovant API do so with their own HTTP stack and read its Problem+JSON body themselves. Python 0.14.2 changed what an API error carries (the sentence falls back to the body's `message`; `fields` is recorded, an empty top-level list winning; an unreachable API keeps no transport cause), and thalovant-python-sdk 4c1bf61 reviewed against it: none of that reaches C, because no error body is ever read here, so api-error-vectors.json is not vendored.",
       "status": "not-applicable"
     },
     "binary": {
@@ -9,7 +9,7 @@
       "status": "not-applicable"
     },
     "browser-login": {
-      "reason": "Embedded C is a caller-buffer wire library without a control-plane HTTP client; the caller owns every request it would make, and every socket it would listen on.",
+      "reason": "Embedded C is a caller-buffer wire library without a control-plane HTTP client; the caller owns every request it would make, and every socket it would listen on. Python 0.14.2 makes native sign-in compare the callback's port with the redirect URI's (the scheme's default when none is written); this library opens no listener and matches no callback, so the comparison is the caller's.",
       "status": "not-applicable"
     },
     "chat-apps": {
@@ -49,11 +49,11 @@
       "status": "not-applicable"
     },
     "identity": {
-      "reason": "Caller owns credential storage; C consumes supplied keys and credentials.",
+      "reason": "Caller owns credential storage; C consumes supplied keys and credentials. Python 0.14.2 (#124, #126) strips `user:password@` from every URL string in `as_dict()` and bootstrap redaction, including strings that do not parse and a scheme-less `//user:pw@host`, keeping the host as written; thalovant_identity_parse() only copies fields into the caller's thalovant_identity, and there is no `as_dict()`, no serializer and no URL redaction here, so nothing is redacted; a caller that logs an endpoint or a hub URL it parsed must cut `user:password@` itself.",
       "status": "not-applicable"
     },
     "intercom": {
-      "reason": "Intercom is a control-plane capability (announce on a household hub's speakers, speaker settings, history) reached over the Thalovant HTTP API. Embedded C is a caller-buffer wire library without a control-plane HTTP client, so callers that need it use their own HTTP stack against the API.",
+      "reason": "Intercom is a control-plane capability (announce on a household hub's speakers, speaker settings, history) reached over the Thalovant HTTP API. Embedded C is a caller-buffer wire library without a control-plane HTTP client, so callers that need it use their own HTTP stack against the API. Python 0.14.2 drops `input` and `ctx` at any depth from an intercom error body; this library builds no such request and reads no such error body, so there is nothing to drop. A caller that reads a Problem+JSON body from those routes should not log those members.",
       "status": "not-applicable"
     },
     "inventory": {
@@ -169,7 +169,8 @@
     "a0722fec2c5404d1b822e17b9da787370ad7630026c85c25d02f10dc66e8d003",
     "45c675d3175249f07bc73589f88f049c8dbec34f0064515c8b176d5ef03c89fd",
     "5a17762611ba15c973d9561fafae4136ee77dbde90be8997a190074164965975",
-    "e1c20e173380b840e8f581b8d0e0abe001587e657086021020889de30d8edb5f"
+    "e1c20e173380b840e8f581b8d0e0abe001587e657086021020889de30d8edb5f",
+    "1c4d9d53a07deb48516ea65c88660ac860aba3f0ab8a1e180dff4cef465f3f02"
   ],
   "schema_version": 1
 }

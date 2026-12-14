@@ -12,6 +12,9 @@ The library returns no error for it, nor for a timeout: it has no ask loop and n
 **Why does this repository change when the Python SDK adds a feature?**
 The Python SDK is the parity reference. Each consumer records the reference digest it has reviewed, and answers every capability, in `contracts/sdk-parity.json`; the reference cannot release until every consumer has.
 
+**Does this library redact URLs, drop `input`/`ctx` from error bodies, or compare a sign-in callback port (Python 0.14.2)?**
+No, and it has nothing to do so with. It reads no API error body, has no `as_dict()` and opens no callback listener, so `api-errors`, `intercom`, `browser-login` and `identity` stay not applicable in `contracts/sdk-parity.json`. If your firmware logs a `thalovant_identity` endpoint or a hub URL, cut `user:password@` from it yourself, and keep `input` and `ctx` out of any intercom error you log.
+
 **How do I build the Noise prologue?**
 Canonicalize the HELLO payload and the offer payload with `thalovant_json_canonicalize()`, then append the protocol name. The function needs a token pool and an output buffer from you and keeps no state. A float, `-0` or a duplicate key is refused rather than rewritten; close the connection. See step 3 of [docs/noise-v3.md](docs/noise-v3.md#handshake-and-canonical-prologue).
 
