@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- No SDK impact: `contracts/sdk-parity.json` acknowledges the Python reference `1c4d9d53a07d` (thalovant-python-sdk 4c1bf61: 0.14.2, #124, #126). The six changes (the API error's `detail` read from `message`; `fields`; intercom errors without `input`/`ctx`; no transport cause for an unreachable API; the native sign-in port; `user:password@` stripped from every URL in `as_dict`) all belong to the control plane or to identity objects this library does not have, so no code, vector or version changes. No release.
+
 ## 0.11.1 - 2026-12-14
 
 - Automated patch release of the unreleased changes on `main` since v0.11.0.

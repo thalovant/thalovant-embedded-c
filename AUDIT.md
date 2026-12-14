@@ -8,6 +8,11 @@ Known issues, technical debt and their status, from test runs and code reading. 
 - **Shared refusal vectors lost their number spelling** (CodeRabbit on #26). `tools/generate-refusal-vectors.mjs` built each frame with `JSON.stringify` of a parsed object, so `1e+20` in `tests/fixtures/refusal-vectors.json` reached `tests/test_refusal.c` as `100000000000000000000` and the exponent form was never read through `thalovant_ask_refusal()`. On 2026-09-18 the same path turned `9223372036854775808` into `9223372036854776000`. The generator now keeps each lexeme; `make vectors-strict` fails if the committed header differs. With the lexeme restored, `make test` passes (18362 checks, 0 failures), so the reader already handled the exponent form.
 - **Fixed-width `seen[8]` and an out-of-bounds read in the reply-skill check** (CodeRabbit on #24). `tests/test_ask.c` sized `seen` independently of the generated `reply_skill_vector.skills[]` and indexed `v->skills[count]` after a failed `CHECK(count < v->count)`. Shown with temporary vectors: a nine-skill case failed spuriously, and an extra id read past `skills[]` under AddressSanitizer. Both fixed.
 
+## Python 0.14.2 parity review (2026-12-14)
+
+- **Nothing in C leaks or mis-reads what the six changes fix.** `make test CC=gcc`: 19688 checks, 0 failures, plus 3 in the topics overflow binary. There is no `src/` file that reads an API error body, matches a sign-in callback or serializes an identity: `thalovant_identity_parse()` (`include/thalovant/identity.h`, `src/identity.c`) only copies into the caller's struct, and `tests/test_identity.c` has no output path to redact. `api-errors`, `intercom`, `browser-login` and `identity` therefore stay `not-applicable` in `contracts/sdk-parity.json`, now with the 0.14.2 reasoning written in.
+- **Caller's duty, not the library's.** A device that logs a parsed `mqtt.endpoint` or hub URL logs whatever userinfo the identity file held. Documented in `FAQ.md`.
+
 ## Open
 
 - **`thalovant_wire_encode_binary()` writes frames current hubs refuse for `bin` and for unknown types** (found 2026-12-08, left unchanged in 0.9.0 on purpose; the fix changes wire bytes and needs its own release note).

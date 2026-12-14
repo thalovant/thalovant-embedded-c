@@ -1,5 +1,22 @@
 # Maintenance Report
 
+## 2026-12-14: acknowledge the Python reference 1c4d9d53a07d (0.14.2, #124, #126; no SDK impact)
+
+**Why:** thalovant-python-sdk main (4c1bf61) moved its reference digest, and the 0.14.2 release, the infra `contracts` check and an API deploy wait for every consumer to acknowledge it. Python's `scripts/check-sdk-parity.py --consumer thalovant-embedded-c` printed "one reference behind; re-review and record 1c4d9d53a07d".
+
+**What changed** (`contracts/sdk-parity.json` and docs, no code):
+- `reference_digests` gains `1c4d9d53a07d...`.
+- Reviewed the six items of Python's `docs/0.14.2-porting.md` against `src/` and `include/`; all six are not applicable here: (1) `detail` from `message`, (2) record `fields` and the re-vendored `api-error-vectors.json`, (4) no transport cause: `api-errors`, no HTTP client or error body; (3) intercom `input`/`ctx`: `intercom`; (5) native sign-in port: `browser-login`; (6) `as_dict` redaction: `identity`, only `thalovant_identity_parse()` exists. The four reasons now say so. `api-error-vectors.json` is not vendored, as for every not-applicable capability.
+- `QUICK_FACTS.md`, `FAQ.md`, `CHANGELOG.md` (Unreleased), `AUDIT.md` updated. No version bump and no release, per `AGENTS.md` ("no SDK impact").
+
+**Verification:** `python3 -I scripts/check-sdk-parity.py --reference <python main 4c1bf61> --workspace <dir holding this branch> --consumer thalovant-embedded-c` prints "verified". `make test -j4 CC=gcc`: 19688 checks, 0 failures; topics overflow 3 checks, 0 failures.
+
+### Transparency Report
+
+- **AI Model:** Claude Sonnet 5.5 (Claude Code).
+- **Actions Taken:** recomputed the reference digest from Python main, read the porting note and `src/identity.c` / `include/thalovant/identity.h` to confirm the six items do not apply, edited the parity file and the five docs, ran the parity check and `make test`.
+- **Oversight:** requested by the owner's chief of staff as a coordinated parity rollout; reviewed in the pull request, not merged by the agent.
+
 ## 2026-12-14: CodeRabbit threads left open on #46 and #47 (docs only)
 
 A sweep of the CodeRabbit comments on this week's pull requests (2026-12-07 to 2026-12-14).
