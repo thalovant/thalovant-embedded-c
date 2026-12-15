@@ -1,5 +1,14 @@
 # Maintenance Report
 
+
+## 2026-12-15 - Records Python reference 2638e2de626f
+
+thalovant-python-sdk#127 fixed `repr(ThalovantIdentity)` printing `user:password@` from `default_master` and `_redact_credentials` missing `https:/user:pw@host` and `https:\\user:pw@host`. Re-reviewed here: not applicable: plain structs, no repr or printing of identity material. No code changed; `contracts/sdk-parity.json` records the new reference digest so Python's release gate can pass.
+
+Verification: `check-sdk-parity.py --workspace . --release` over all eight local consumers: "SDK parity reference and all consumers acceptance records verified". Tests of this SDK were not run for this change (no code touched).
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read this SDK's identity printing and URL redaction, recorded the digest. Oversight: none yet; PR review pending, not merged by the agent.
+
 ## 2026-12-14: acknowledge the Python reference 1c4d9d53a07d (0.14.2, #124, #126; no SDK impact)
 
 **Why:** thalovant-python-sdk main (4c1bf61) moved its reference digest, and the 0.14.2 release, the infra `contracts` check and an API deploy wait for every consumer to acknowledge it. Python's `scripts/check-sdk-parity.py --consumer thalovant-embedded-c` printed "one reference behind; re-review and record 1c4d9d53a07d".
