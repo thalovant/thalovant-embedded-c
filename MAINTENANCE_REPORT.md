@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-17: records Python reference f6b116c53a12
+
+Changed: `contracts/sdk-parity.json` only. In the Python SDK a connection attempt no longer holds the session's lock (thalovant-python-sdk #131). This library has no session: the caller owns the connection and every dial, so there is nothing to change here.
+
+Verification: `check-sdk-parity.py --workspace` with all eight consumers; CI.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: read the reference change and this SDK's session, appended the digest, this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-17: 0.12.0, resend, wake-check and upload-codec helpers
 
 Why: a device built on this library had to rewrite what the Thalovant Mini's firmware already does: retry a question across a dropped link without running it twice, ask the hub to confirm a wake word, and compress an upload on weak Wi-Fi.
