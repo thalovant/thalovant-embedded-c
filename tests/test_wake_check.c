@@ -54,6 +54,10 @@ static void announcements(void)
     CHECK_INT_EQ(v.version, 0);
     /* Another message that merely says the words is not an announcement. */
     CHECK_INT_EQ(thalovant_wake_verifier_parse(other, strlen(other), toks, 64, &v), THALOVANT_ERR_MISSING);
+    {
+        const char *hello = "{\"msg_type\":\"hello\",\"payload\":{\"type\":\"thalovant.wake.verifier\",\"data\":{\"version\":1,\"word\":\"thalovant\"}}}";
+        CHECK_INT_EQ(thalovant_wake_verifier_parse(hello, strlen(hello), toks, 64, &v), THALOVANT_ERR_MISSING);
+    }
     CHECK(thalovant_wake_verifier_parse("{", 1, toks, 64, &v) < 0);
     CHECK(thalovant_wake_verifier_parse(other, strlen(other), toks, 3, &v) < 0);
 }

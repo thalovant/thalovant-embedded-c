@@ -16,6 +16,9 @@ static int bus_data(const char *frame, size_t len, thalovant_json_tok *toks, int
     if (n < 0) return n;
     *count = n;
     if (n == 0 || toks[0].type != THALOVANT_JSON_OBJECT) return THALOVANT_ERR_MISSING;
+    t = thalovant_json_object_get(frame, toks, n, 0, "msg_type");
+    if (t < 0 || toks[t].type != THALOVANT_JSON_STRING || !thalovant_json_str_eq(frame, &toks[t], "bus"))
+        return THALOVANT_ERR_MISSING;
     payload = thalovant_json_object_get(frame, toks, n, 0, "payload");
     if (payload < 0 || toks[payload].type != THALOVANT_JSON_OBJECT) return THALOVANT_ERR_MISSING;
     t = thalovant_json_object_get(frame, toks, n, payload, "type");

@@ -6,7 +6,7 @@ Why: a device built on this library had to rewrite what the Thalovant Mini's fir
 
 Changed: `resend.h`/`resend.c`, `wake_check.h`/`wake_check.c`, `audio_codec.h`/`audio_codec.c` with tests; `contracts/sdk-parity.json` records Python reference `74308d18b1bf` (thalovant-python-sdk #130: `ask` waits for a dropped link; `session` stays not applicable here, and `resend.h` gives callers the same rule).
 
-Verification: `make test CC=gcc` and `make test CC=clang`, 19849 checks, 0 failures each. `tests/test_resend.c` cuts a modelled link before the first byte, mid-question and for longer than the window. `tests/fixtures/wake-codec-vectors.h` was produced by running the hub's `decode()` on these encoders' output. Not run on a device or against a live hub.
+Verification: `make test CC=gcc` and `make test CC=clang`, 19850 checks, 0 failures each. `tests/test_resend.c` cuts a modelled link before the first byte, mid-question and for longer than the window. `tests/fixtures/wake-codec-vectors.h` was produced by running the hub's `decode()` on these encoders' output. Not run on a device or against a live hub.
 
 Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: implementation, tests, vectors and these notes, after reading the firmware and the hub's wake-check code. Oversight: task delegated by the owner; CI on the PR; no line-by-line human review before merge.
 

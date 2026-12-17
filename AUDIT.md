@@ -4,7 +4,7 @@ Known issues, technical debt and their status, from test runs and code reading. 
 
 ## 0.12.0 voice device helpers (2026-12-17)
 
-- **Verified on the host only.** `make test` with gcc and clang: 19849 checks, 0 failures. `src/resend.c`, `src/wake_check.c` and `src/audio_codec.c` have not run on a device or against a live hub from this repository; the same logic runs in the Thalovant Mini's firmware.
+- **Verified on the host only.** `make test` with gcc and clang: 19850 checks, 0 failures. `src/resend.c`, `src/wake_check.c` and `src/audio_codec.c` have not run on a device or against a live hub from this repository; the same logic runs in the Thalovant Mini's firmware.
 - **Open:** `thalovant_wake_check_header()` covers wake checks only. Whether a hub decodes a codec on a question's own audio is not announced, so no helper compresses a question.
 
 ## Fixed
