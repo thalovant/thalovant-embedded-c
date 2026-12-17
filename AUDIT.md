@@ -2,6 +2,11 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.12.0 voice device helpers (2026-12-17)
+
+- **Verified on the host only.** `make test` with gcc and clang: 19849 checks, 0 failures. `src/resend.c`, `src/wake_check.c` and `src/audio_codec.c` have not run on a device or against a live hub from this repository; the same logic runs in the Thalovant Mini's firmware.
+- **Open:** `thalovant_wake_check_header()` covers wake checks only. Whether a hub decodes a codec on a question's own audio is not announced, so no helper compresses a question.
+
 ## Fixed
 
 - **A backslash followed by a raw NUL passed as a JSON escape** (CodeRabbit on #48). `string_end()` in `src/json.c` checked the escape with `strchr("\"\\/bfnrt", esc)`, which matches the terminator when `esc` is 0, so `thalovant_json_parse()` and the new `thalovant_json_count()` accepted `"\<NUL>"` as a one-token string. A raw NUL is now refused first. `test_json_count` in `tests/test_json.c` failed on both calls before the fix and passes after (19688 checks, gcc and clang).

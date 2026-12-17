@@ -98,7 +98,7 @@
       "implementation": {
         "include/thalovant/ask.h": "f6857da90009f94189adbf84ac32971f76d575a84b0ca9dd4d72a3be8913fbe7",
         "include/thalovant/intents.h": "082eb4ab89db4e975dc44400c9f672ae6644fb1637b2b51b0a2e2bb701988801",
-        "include/thalovant/thalovant.h": "c5b83dd73f6c8caa18870d76e9fbefacee61025d236ed22da4b206fd4f25a6d7",
+        "include/thalovant/thalovant.h": "3a800f32c0ac38aafb713e216a171f4d6c42bd310f07fc88b223153b7f51e65f",
         "src/ask.c": "cfed53802cad137606d1ac2e1b8fbe1673cadefe083ec0155c41427f6c769842",
         "src/intents.c": "ebc547e7ec3a74bffd63f226aaa2999fa323e28e89c7bada9ce67938d026a418",
         "src/noise.c": "207e403b46ac3d5d4388cb1331778b8b2f4cc04033cc0dcbfe60bb69d058f7b8",
@@ -173,7 +173,8 @@
     "1c4d9d53a07deb48516ea65c88660ac860aba3f0ab8a1e180dff4cef465f3f02",
     "2638e2de626f227fcb0b2f1e63b536276b8b63ed767a1183c7ddaa2072b4d6b2",
     "1e106dbdbdbb49734a0bc037d27855efd9301115666ac48e85028bf5de5bbedb",
-    "1d789d9a59eaa6ab00e820e34ffaf8099d5f4376db46d113998e88fb7dba8f03"
+    "1d789d9a59eaa6ab00e820e34ffaf8099d5f4376db46d113998e88fb7dba8f03",
+    "74308d18b1bf2cec7f93133325c62b5076f53ddbc8c16c00f1d332d7ec34879d"
   ],
   "schema_version": 1
 }

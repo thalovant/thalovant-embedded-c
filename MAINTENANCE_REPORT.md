@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-17: 0.12.0, resend, wake-check and upload-codec helpers
+
+Why: a device built on this library had to rewrite what the Thalovant Mini's firmware already does: retry a question across a dropped link without running it twice, ask the hub to confirm a wake word, and compress an upload on weak Wi-Fi.
+
+Changed: `resend.h`/`resend.c`, `wake_check.h`/`wake_check.c`, `audio_codec.h`/`audio_codec.c` with tests; `contracts/sdk-parity.json` records Python reference `74308d18b1bf` (thalovant-python-sdk #130: `ask` waits for a dropped link; `session` stays not applicable here, and `resend.h` gives callers the same rule).
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 19849 checks, 0 failures each. `tests/test_resend.c` cuts a modelled link before the first byte, mid-question and for longer than the window. `tests/fixtures/wake-codec-vectors.h` was produced by running the hub's `decode()` on these encoders' output. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Sonnet 5.5 (Claude Code). Actions: implementation, tests, vectors and these notes, after reading the firmware and the hub's wake-check code. Oversight: task delegated by the owner; CI on the PR; no line-by-line human review before merge.
+
 ## 2026-12-15: records Python reference 1d789d9a59ea
 
 Changed: `contracts/sdk-parity.json` only. Python now also reads `defaultPort` (thalovant-python-sdk #129); this SDK already defaults to 5679 and reads every spelling, so its behavior is unchanged.
