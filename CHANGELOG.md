@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 - 2026-12-17
+
+Three helpers for voice devices. All are caller-buffer, allocation-free and transport-agnostic; nothing that was here changed.
+
+- **When a question may be resent after the link dropped** (`thalovant/resend.h`). A question of which nothing left waits up to 6 s for the link and goes once. An ask of which any byte may have been written is never sent again, so a command cannot run twice. Audio sent only to be transcribed may go again. Same rule as the other Thalovant SDKs (thalovant-python-sdk #130) and the Thalovant Mini.
+- **A wake word confirmed by the hub** (`thalovant/wake_check.h`). Parses the hub's `thalovant.wake.verifier` announcement and `thalovant.wake.verdict` answers (with the reasons for a clip that was not scored), writes the header of a check, and says when to stop waiting for the hub and decide alone. Nothing about any model.
+- **Compressed audio upload** (`thalovant/audio_codec.h`). G.711 mu-law (2:1) and IMA ADPCM (4:1) encoders as the hub decodes them, tested against the output of the hub's own decoder. `thalovant_wake_check_header()` refuses a codec the hub did not list.
+- New guide, [docs/esp32-voice.md](docs/esp32-voice.md): what bites when building a voice device on an ESP32.
+
 ## Unreleased
 
 - No SDK impact: `contracts/sdk-parity.json` acknowledges the Python reference `1c4d9d53a07d` (thalovant-python-sdk 4c1bf61: 0.14.2, #124, #126). The six changes (the API error's `detail` read from `message`; `fields`; intercom errors without `input`/`ctx`; no transport cause for an unreachable API; the native sign-in port; `user:password@` stripped from every URL in `as_dict`) all belong to the control plane or to identity objects this library does not have, so no code, vector or version changes. No release.

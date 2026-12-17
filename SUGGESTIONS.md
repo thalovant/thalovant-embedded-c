@@ -17,3 +17,9 @@
 - **Problem:** the Python reference's reason for this SDK under `binary` says `src/wire.c` "decodes JSON frames, not WIRE-1 bitstrings". It has decoded them since before 0.8 (`thalovant_wire_decode_binary`), and 0.9.0 adds a BINARY payload parser that delivers the clip even when the metadata is compressed.
 - **Proposal:** update the reason in thalovant-python-sdk `contracts/sdk-parity.json`. The status stays `not-applicable` while zlib is out of scope; if inflating metadata is ever accepted, make it `required` with `binary-frames.json` as its vector (already vendored and tested here).
 - **Impact:** low; keeps the parity record true.
+
+## Hub-side deduplication of questions by request id
+
+- **Problem:** `resend.h` must refuse to resend an ask of which any byte may have left, because the hub would run a second copy (a light switched twice, two timers).
+- **Proposal:** the hub remembers the `request_id` of each utterance it dispatched for a minute, drops a repeat and announces that it does; only then may a device resend a written ask.
+- **Impact:** medium effort, hub and all SDKs; closes the remaining lost-question case.

@@ -18,6 +18,9 @@ void tlv_test_refusal(void);
 void tlv_test_no_reply(void);
 void tlv_test_intents(void);
 void tlv_test_request_helpers(void);
+void tlv_test_resend(void);
+void tlv_test_wake_check(void);
+void tlv_test_audio_codec(void);
 
 int main(void)
 {
@@ -36,6 +39,9 @@ int main(void)
     tlv_test_no_reply();
     tlv_test_intents();
     tlv_test_request_helpers();
+    tlv_test_resend();
+    tlv_test_wake_check();
+    tlv_test_audio_codec();
     printf("%d checks, %d failures\n", tlv_test_checks, tlv_test_failures);
     return tlv_test_failures == 0 ? 0 : 1;
 }

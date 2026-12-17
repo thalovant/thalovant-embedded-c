@@ -1,5 +1,14 @@
 # FAQ: thalovant-embedded-c
 
+**The link dropped while my device was sending a question. May I send it again?**
+Ask `thalovant_resend_hold()` (`include/thalovant/resend.h`). Yes, once and within 6 s, if no byte of it was handed to the socket, or if it is audio sent only to be transcribed. No if any byte of an ask may have left: the hub would run it twice.
+
+**How does a device have its hub confirm a wake word?**
+With `include/thalovant/wake_check.h`: parse the hub's announcement, send the clip after `thalovant_wake_check_header()`, parse the verdict and let `thalovant_wake_wait_poll()` say when to decide alone. Only ask a hub that announced itself on the current connection.
+
+**Can I compress audio before sending it?**
+Only for a hub whose announcement lists the codec (`thalovant_wake_verifier.mulaw` / `.adpcm`). The encoders are in `include/thalovant/audio_codec.h`.
+
 **How does a device tell the hub its units and clock (metric or imperial, 24 or 12 hours)?**
 Build the ask with `thalovant_ask_build_frame_with_region()` and a `thalovant_ask_region` (`system_unit`, `temperature_unit`, `time_format`, `date_format`, OVOS's values). They go at the top of the message context, where the Thalovant skills read them (thalovant-skill-weather `_units()`, thalovant-skill-date-time `_clock_for()`): HiveMind and ovos-core rebuild `session` with the hub's own defaults, so a device's setting cannot travel there.
 

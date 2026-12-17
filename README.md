@@ -27,13 +27,13 @@ A C99 compiler (gcc or clang). Your own MQTT or WebSocket client and TLS stack.
 ## Install
 
 Vendor the library or fetch it by an immutable release tag (current:
-`v0.11.1`):
+`v0.12.0`):
 
 ```sh
 # git submodule
 git submodule add https://github.com/thalovant/thalovant-embedded-c.git \
     third_party/thalovant-embedded-c
-git -C third_party/thalovant-embedded-c checkout v0.11.1
+git -C third_party/thalovant-embedded-c checkout v0.12.0
 ```
 
 CMake `FetchContent`, ESP-IDF component refs and Zephyr west manifests work
@@ -53,6 +53,7 @@ identity parsing, topics, intents and fallback handlers.
 | ----- | ----- |
 | Overview, what the library provides, what you bring, releases, integration sketch | [Embedded C Library](https://docs.thalovant.com/developers/sdks/embedded-c/) |
 | Intent inventory, fallback handlers, request hints, audio, reply claims | [Embedded C Library](https://docs.thalovant.com/developers/sdks/embedded-c/) |
+| A voice device on an ESP32: reply freezes, hung sends, mesh Wi-Fi | [docs/esp32-voice.md](docs/esp32-voice.md) |
 | Everything else | [docs.thalovant.com](https://docs.thalovant.com) |
 
 ## Development
