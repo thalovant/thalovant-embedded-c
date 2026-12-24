@@ -74,8 +74,8 @@
     },
     "refusal": {
       "implementation": {
-        "include/thalovant/ask.h": "f6857da90009f94189adbf84ac32971f76d575a84b0ca9dd4d72a3be8913fbe7",
-        "src/ask.c": "cfed53802cad137606d1ac2e1b8fbe1673cadefe083ec0155c41427f6c769842"
+        "include/thalovant/ask.h": "68548ddf3f7fffe4ec6e58c4f75603177fb977f67956b03e0b6583d0d6d521dc",
+        "src/ask.c": "6eb0c9c09ad55e37d419737d5ca9f191194cdaa6deee99aedd57cb8b2cc903ae"
       },
       "reason": "thalovant_ask_refusal() and thalovant_ask_refusal_allowed() read a denial into caller-owned bounded buffers, including the quota numbers a spent allowance sends; thalovant_refusal_belongs_to_ask() is the shared correlation rule, with the in-flight counts caller-owned as correlation ids already are -- this library owns no sockets and no ask loop, so where a caller starts an untracked send's grace window is the caller's own. An unanswered question is already its own kind (THALOVANT_ASK_INTENT_FAILURE) and is asserted never to read as a refusal. tests/refusal_vectors.h is generated from the shared vectors by tools/generate-refusal-vectors.mjs, which CI re-checks. An ask the hub finishes without speaking (thalovant-python-sdk 0.14.1): this library raises neither a no-reply error nor a timeout. It has no ask collector, deadline or session, and no timeout code in thalovant_err that a no-reply one could be a kind of, so no error was added and no link is kept or dropped here. What is here: thalovant_ask_classify() reports ovos.utterance.handled (THALOVANT_ASK_HANDLED) apart from speech and an unmatched intent, takes it only under the ask's own request id, and returns a negative code, not a silent ignore, for speech too long to extract. How a silent ask ends is the caller's, as include/thalovant/ask.h and docs/esp32-mqtt.md say. tests/test_no_reply.c runs the four bus cases of no-reply-vectors.json through that classifier with the caller's loop written in the test, so the expected ending is the documented rule applied to the library's classification, not a library result. The two query cases are not run: this library builds no query frame, ignores msg_type query and does not classify hive.query.complete. Recording what a handled turn says about the conversation before reporting no reply does not apply: the library holds no state between asks, and its ask builders take a session_id and cannot send conversation state back (see `conversation`).",
       "status": "required",
@@ -96,20 +96,20 @@
     },
     "runtime": {
       "implementation": {
-        "include/thalovant/ask.h": "f6857da90009f94189adbf84ac32971f76d575a84b0ca9dd4d72a3be8913fbe7",
+        "include/thalovant/ask.h": "68548ddf3f7fffe4ec6e58c4f75603177fb977f67956b03e0b6583d0d6d521dc",
         "include/thalovant/intents.h": "082eb4ab89db4e975dc44400c9f672ae6644fb1637b2b51b0a2e2bb701988801",
         "include/thalovant/thalovant.h": "3a800f32c0ac38aafb713e216a171f4d6c42bd310f07fc88b223153b7f51e65f",
-        "src/ask.c": "cfed53802cad137606d1ac2e1b8fbe1673cadefe083ec0155c41427f6c769842",
+        "src/ask.c": "6eb0c9c09ad55e37d419737d5ca9f191194cdaa6deee99aedd57cb8b2cc903ae",
         "src/intents.c": "ebc547e7ec3a74bffd63f226aaa2999fa323e28e89c7bada9ce67938d026a418",
         "src/noise.c": "207e403b46ac3d5d4388cb1331778b8b2f4cc04033cc0dcbfe60bb69d058f7b8",
         "src/request_helpers.c": "88c67dcb00d6004b0f5077a7b1bccda3056cd7638b75335e3ef8554ca2d0a0c9",
         "src/wire.c": "d77f39df5ce2aca8c8f453cc5a07d4116c1fbe5b1e1c0d250a0d5e9e6fe41fc0"
       },
-      "reason": "The shared vectors reach C through a generated header -- there is no JSON parser here to read them at runtime -- and the generator is now their only author, checked against the vendored file by `make test`. It was transcribed by hand from a file this repository did not carry, so a changed expectation upstream had nothing here to notice it. The intent listing's language steps in the reference are orchestration, not encoding: send, look at the answer, send again. That covers the usual-form retry, the 600b10e7e159 change that also retries a listing with keyword rows but no sentence, and the 5b973a65ab58 step that lists in the hub's own language. This SDK builds frames and the caller owns the socket, so there is no loop here to put them in. What the last step needs from the wire is here: thalovant_intent_list_all_build_frame sends ovos.intent.list with no lang anywhere, and the parsed reply carries session_lang, the hub's own language for that request. Choosing among the listed languages needs a closest-language matcher, CLDR's likely subtags and language distance, which is rodata this library would never use itself. That is the same footprint decision as zlib under `binary`, and inventing it to fill a cell is what this contract says not to do, so include/thalovant/intents.h documents the reference's order and the caller applies it. listed_in is that caller's own bookkeeping. Fallback skills come from ovos.skills.list (thalovant_skills_list_build_frame, thalovant_skills_fallbacks): fallback capability, session_id absent/null/\"\"/\"default\", malformed rows skipped, ids sorted and de-duplicated, known-empty kept apart from unknown, no priority. The ovos.skills.fallback.list builders stay exported but are deprecated, since no hub answers that query.",
+      "reason": "The shared vectors reach C through a generated header -- there is no JSON parser here to read them at runtime -- and the generator is now their only author, checked against the vendored file by `make test`. It was transcribed by hand from a file this repository did not carry, so a changed expectation upstream had nothing here to notice it. The intent listing's language steps in the reference are orchestration, not encoding: send, look at the answer, send again. That covers the usual-form retry, the 600b10e7e159 change that also retries a listing with keyword rows but no sentence, and the 5b973a65ab58 step that lists in the hub's own language. This SDK builds frames and the caller owns the socket, so there is no loop here to put them in. What the last step needs from the wire is here: thalovant_intent_list_all_build_frame sends ovos.intent.list with no lang anywhere, and the parsed reply carries session_lang, the hub's own language for that request. Choosing among the listed languages needs a closest-language matcher, CLDR's likely subtags and language distance, which is rodata this library would never use itself. That is the same footprint decision as zlib under `binary`, and inventing it to fill a cell is what this contract says not to do, so include/thalovant/intents.h documents the reference's order and the caller applies it. listed_in is that caller's own bookkeeping. Fallback skills come from ovos.skills.list (thalovant_skills_list_build_frame, thalovant_skills_fallbacks): fallback capability, session_id absent/null/\"\"/\"default\", malformed rows skipped, ids sorted and de-duplicated, known-empty kept apart from unknown, no priority. The ovos.skills.fallback.list builders stay exported but are deprecated, since no hub answers that query. C exposes matching marked progress as THALOVANT_ASK_WAITING. The application owns the timer and the send. Malformed, oversized and NUL-suffixed waiting IDs are ignored.",
       "status": "required",
       "tests": {
         "tests/reply_claim_vectors.h": "fbab3a5e9a94c590593e3e9bca5c9a0687296d733863341bdaa9642fe17467b9",
-        "tests/test_ask.c": "15e65f3c73f4d8f9f6d524e8296cb7c11ae742359991e709ae2248fb103d2024",
+        "tests/test_ask.c": "3a6ff6d0526d18952d9af4e4794651fa76f7a363bf2be675344a7cf6fe1807a7",
         "tests/test_intents.c": "9eb92a84ca205f406eee79e648ca09056d908d69b5d1978fa016cd2525486e1c",
         "tests/test_noise.c": "3e5c22b46d4bf071cfc242c16970f011eb747d40e12b2e7f39cd762940850e39",
         "tests/test_request_helpers.c": "52f4dfe57168f64372c8b34fdf5cec1490ab51f103d3f278c86f273a139ed502",
@@ -174,7 +174,8 @@
     "2638e2de626f227fcb0b2f1e63b536276b8b63ed767a1183c7ddaa2072b4d6b2",
     "1e106dbdbdbb49734a0bc037d27855efd9301115666ac48e85028bf5de5bbedb",
     "1d789d9a59eaa6ab00e820e34ffaf8099d5f4376db46d113998e88fb7dba8f03",
-    "3518b4993cd90d5e37c54bced7ac4e817c0da2f816111dbabd1633d050d24a4f"
+    "3518b4993cd90d5e37c54bced7ac4e817c0da2f816111dbabd1633d050d24a4f",
+    "ca6a5bba3673acd5c8a07a165af7332c91057dd5415dfc5ac8f53020c44aef97"
   ],
   "schema_version": 1
 }

@@ -213,3 +213,5 @@ Verification:
 - **AI Model**: Claude Opus 5.5.
 - **Actions Taken**: Verified each unresolved CodeRabbit thread against current `main`; rewrote the number handling in `tools/generate-refusal-vectors.mjs`; regenerated `tests/refusal_vectors.h`; changed the skill-id loop in `tests/test_ask.c`; refreshed parity evidence hashes; ran the suites above, including the revert and mutation checks.
 - **Oversight**: Changes go through pull-request CI (gcc, clang, sanitizer, fuzz, 32-bit, parity). No human reviewed this change before the pull request was opened.
+
+**Managed hub recovery.** Keep the deadline and correlation cases in tests/test_ask.c alongside the shared vectors.

@@ -39,3 +39,5 @@ The WIRE-1 length field is 8 bits. `hivemind_bus_client` refuses longer metadata
 ## Why does `thalovant_ask_classify()` return `THALOVANT_ERR_NOMEM` on a speak? (0.11.0)
 
 The frame needs more tokens than the parser has: 256 by default, on the stack. A speak that carries a screen card (Thalovant Weather's forecast: about 400 tokens) does not fit. Give the event functions a pool once at start, `thalovant_ask_use_tokens(pool, cap)`, from memory that lives as long as the device runs (on an ESP32, PSRAM). Then call them from one task. `thalovant_json_count(frame, len)` says what a frame needs, so log it when one still does not fit.
+
+**Managed hub recovery.** When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.

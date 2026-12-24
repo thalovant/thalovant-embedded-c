@@ -48,6 +48,31 @@ static int classify(const char *frame, const char *request_id, thalovant_ask_eve
     return thalovant_ask_classify(frame, strlen(frame), request_id, event);
 }
 
+static void test_classify_waiting(void)
+{
+    const char *frame = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{\"utterance\":\"not speech\"},\"context\":{\"request_id\":\"r\",\"thalovant_interim\":true}}}";
+    const char *unmarked = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{},\"context\":{\"request_id\":\"r\",\"thalovant_interim\":\"true\"}}}";
+    thalovant_ask_event event;
+    CHECK_INT_EQ(classify(frame, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_WAITING);
+    CHECK_STR_EQ(event.text, "");
+    CHECK(!event.is_failure);
+    CHECK_INT_EQ(classify(frame, "other", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+    const char *malformed = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{},\"context\":{\"request_id\":{},\"thalovant_interim\":true}}}";
+    const char *nul = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{},\"context\":{\"request_id\":\"r\\u0000other\",\"thalovant_interim\":true}}}";
+    CHECK_INT_EQ(classify(malformed, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+    CHECK_INT_EQ(classify(nul, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+    CHECK_INT_EQ(classify(unmarked, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+}
+
 static void test_classify_speak(void)
 {
     const char *speak =
@@ -330,6 +355,7 @@ void tlv_test_ask(void)
     test_reply_claims();
     test_build_frame_matches_node();
     test_build_payload_escaping_and_defaults();
+    test_classify_waiting();
     test_classify_speak();
     test_classify_correlation();
     test_classify_terminal_events();

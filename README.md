@@ -27,13 +27,13 @@ A C99 compiler (gcc or clang). Your own MQTT or WebSocket client and TLS stack.
 ## Install
 
 Vendor the library or fetch it by an immutable release tag (current:
-`v0.12.0`):
+`v0.12.1`):
 
 ```sh
 # git submodule
 git submodule add https://github.com/thalovant/thalovant-embedded-c.git \
     third_party/thalovant-embedded-c
-git -C third_party/thalovant-embedded-c checkout v0.12.0
+git -C third_party/thalovant-embedded-c checkout v0.12.1
 ```
 
 CMake `FetchContent`, ESP-IDF component refs and Zephyr west manifests work
@@ -91,3 +91,7 @@ See [SECURITY.md](https://github.com/thalovant/.github/blob/main/SECURITY.md).
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+## Waiting during managed hub recovery
+
+When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.

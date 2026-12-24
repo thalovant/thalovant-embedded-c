@@ -23,3 +23,5 @@
 - **Problem:** `resend.h` must refuse to resend an ask of which any byte may have left, because the hub would run a second copy (a light switched twice, two timers).
 - **Proposal:** the hub remembers the `request_id` of each utterance it dispatched for a minute, drops a repeat and announces that it does; only then may a device resend a written ask.
 - **Impact:** medium effort, hub and all SDKs; closes the remaining lost-question case.
+
+**Managed hub recovery.** Keep the late-answer and cancellation checks when changing request deadlines.
