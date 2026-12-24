@@ -61,6 +61,14 @@ static void test_classify_waiting(void)
     CHECK(!event.is_failure);
     CHECK_INT_EQ(classify(frame, "other", &event), THALOVANT_OK);
     CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+    const char *malformed = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{},\"context\":{\"request_id\":{},\"thalovant_interim\":true}}}";
+    const char *nul = "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.runtime.waiting\","
+        "\"data\":{},\"context\":{\"request_id\":\"r\\u0000other\",\"thalovant_interim\":true}}}";
+    CHECK_INT_EQ(classify(malformed, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
+    CHECK_INT_EQ(classify(nul, "r", &event), THALOVANT_OK);
+    CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
     CHECK_INT_EQ(classify(unmarked, "r", &event), THALOVANT_OK);
     CHECK_INT_EQ(event.kind, THALOVANT_ASK_IGNORE);
 }

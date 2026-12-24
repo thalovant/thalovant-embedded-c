@@ -236,7 +236,7 @@ static int request_id_from(const char *js, const thalovant_json_tok *toks, int c
     if (len < 0) {
         return len;
     }
-    return len > 0 ? THALOVANT_OK : THALOVANT_ERR_MISSING;
+    return len > 0 ? len : THALOVANT_ERR_MISSING;
 }
 
 static int extract_text(const char *js, const thalovant_json_tok *toks, int count, int data,
@@ -374,10 +374,17 @@ int thalovant_ask_classify(const char *frame_json, size_t len, const char *reque
         rc = request_id_from(frame_json, toks, count, data, out->request_id,
                              sizeof(out->request_id));
     }
+    /* Optional progress cannot make a turn unreadable. Reject truncated or
+     * embedded-NUL ids before comparing a C string with the requested id. */
+    if (kind == THALOVANT_ASK_WAITING &&
+        (rc <= 0 || (size_t)rc != strlen(request_id))) {
+        out->request_id[0] = '\0';
+        return THALOVANT_OK;
+    }
     if (rc < 0 && rc != THALOVANT_ERR_MISSING) {
         return rc;
     }
-    bool has_request = rc == THALOVANT_OK;
+    bool has_request = rc > 0;
 
     if (request_id != NULL) {
         /* Required correlation: no id, or a different id, is a miss. */
