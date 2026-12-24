@@ -347,6 +347,9 @@ int thalovant_ask_classify(const char *frame_json, size_t len, const char *reque
         kind = THALOVANT_ASK_POLICY_DENIED;
     } else if (thalovant_json_str_eq(frame_json, &toks[type], "hive.query.timeout")) {
         kind = THALOVANT_ASK_QUERY_TIMEOUT;
+    } else if (thalovant_json_str_eq(frame_json, &toks[type], "thalovant.runtime.waiting")) {
+        if (request_id == NULL || !*request_id) return THALOVANT_OK;
+        kind = THALOVANT_ASK_WAITING;
     } else {
         return THALOVANT_OK;
     }
@@ -382,6 +385,17 @@ int thalovant_ask_classify(const char *frame_json, size_t len, const char *reque
             out->request_id[0] = '\0';
             return THALOVANT_OK;
         }
+    }
+
+    if (kind == THALOVANT_ASK_WAITING) {
+        if (context < 0 || toks[context].type != THALOVANT_JSON_OBJECT) return THALOVANT_OK;
+        int marker = thalovant_json_object_get(frame_json, toks, count, context, "thalovant_interim");
+        if (marker >= 0 && toks[marker].type == THALOVANT_JSON_PRIMITIVE &&
+            toks[marker].end - toks[marker].start == 4 &&
+            memcmp(frame_json + toks[marker].start, "true", 4) == 0) {
+            out->kind = kind;
+        }
+        return THALOVANT_OK;
     }
 
     rc = extract_text(frame_json, toks, count, data, out->text, sizeof(out->text));

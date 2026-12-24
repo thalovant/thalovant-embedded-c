@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 — Unreleased
+
+- When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.
+
 ## 0.12.0 - 2026-12-17
 
 Three helpers for voice devices. All are caller-buffer, allocation-free and transport-agnostic; nothing that was here changed.

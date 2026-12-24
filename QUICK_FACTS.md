@@ -16,3 +16,5 @@
 | Push-to-talk | send type 4 (`STT_AUDIO_TRANSCRIBE`), get `recognizer_loop:transcribe.response`; see `docs/noise-v3.md` |
 | Chat apps (`/v1/bridges`) | not covered (`chat-apps` not applicable); see the Python, Node, Go or Rust SDK or the MCP server |
 | Release | merge to `main` with release-relevant changes -> `auto-release.yml` |
+
+**Managed hub recovery.** When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.

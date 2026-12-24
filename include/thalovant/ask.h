@@ -76,6 +76,9 @@ typedef enum {
     THALOVANT_ASK_POLICY_DENIED,  /* "hive.policy.denied" */
     THALOVANT_ASK_QUERY_TIMEOUT,  /* "hive.query.timeout" */
     THALOVANT_ASK_AUDIO,          /* "mycroft.audio.queue": collect without settling */
+    /* Only for the requested ID. The caller owns the clock: before any reply,
+     * add up to 45s once to a default wait. Never resend or settle on this. */
+    THALOVANT_ASK_WAITING,
 } thalovant_ask_kind;
 
 typedef struct {

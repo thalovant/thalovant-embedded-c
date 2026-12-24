@@ -91,3 +91,7 @@ See [SECURITY.md](https://github.com/thalovant/.github/blob/main/SECURITY.md).
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+## Waiting during managed hub recovery
+
+When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.
