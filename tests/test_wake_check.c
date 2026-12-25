@@ -106,13 +106,51 @@ static void verdicts(void)
     CHECK_INT_EQ(verdict("{\"id\":\"7\",\"confirmed\":\"true\"}", &v), THALOVANT_ERR_INVALID);
 }
 
-static void header_is(const thalovant_wake_verifier *v, thalovant_audio_codec codec, const char *expected)
+/*
+ * The three headers as the hub's own encoder writes them: get_bitstring() of
+ * hivemind_bus_client 1.2.3a1 (bitstring 4.4.0), captured 2026-12-25 with
+ *   get_bitstring(BINARY, payload=b"", compressed=False,
+ *                 hivemeta={"lang": "fr-FR", "sample_rate": 16000,
+ *                           "sample_width": 2, "wake_check": "7"},
+ *                 binary_type=STT_AUDIO_TRANSCRIBE)
+ * plus "codec": "mulaw" or "adpcm" in hivemeta for the other two. Its JSON was
+ * written with separators=(",", ":"), as this library writes it: Python's
+ * default puts a space after each, which the hub reads the same.
+ */
+static const uint8_t HEADER_PCM16[] = {
+    0x09, 0x84, 0x67, 0xb2, 0x26, 0xc6, 0x16, 0xe6, 0x72, 0x23, 0xa2, 0x26, 0x67, 0x22, 0xd4, 0x65,
+    0x22, 0x22, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x26, 0x17, 0x46, 0x52, 0x23,
+    0xa3, 0x13, 0x63, 0x03, 0x03, 0x02, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x76,
+    0x96, 0x47, 0x46, 0x82, 0x23, 0xa3, 0x22, 0xc2, 0x27, 0x76, 0x16, 0xb6, 0x55, 0xf6, 0x36, 0x86,
+    0x56, 0x36, 0xb2, 0x23, 0xa2, 0x23, 0x72, 0x27, 0xd4
+};
+static const uint8_t HEADER_MULAW[] = {
+    0x09, 0x85, 0x67, 0xb2, 0x26, 0xc6, 0x16, 0xe6, 0x72, 0x23, 0xa2, 0x26, 0x67, 0x22, 0xd4, 0x65,
+    0x22, 0x22, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x26, 0x17, 0x46, 0x52, 0x23,
+    0xa3, 0x13, 0x63, 0x03, 0x03, 0x02, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x76,
+    0x96, 0x47, 0x46, 0x82, 0x23, 0xa3, 0x22, 0xc2, 0x27, 0x76, 0x16, 0xb6, 0x55, 0xf6, 0x36, 0x86,
+    0x56, 0x36, 0xb2, 0x23, 0xa2, 0x23, 0x72, 0x22, 0xc2, 0x26, 0x36, 0xf6, 0x46, 0x56, 0x32, 0x23,
+    0xa2, 0x26, 0xd7, 0x56, 0xc6, 0x17, 0x72, 0x27, 0xd4
+};
+static const uint8_t HEADER_ADPCM[] = {
+    0x09, 0x85, 0x67, 0xb2, 0x26, 0xc6, 0x16, 0xe6, 0x72, 0x23, 0xa2, 0x26, 0x67, 0x22, 0xd4, 0x65,
+    0x22, 0x22, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x26, 0x17, 0x46, 0x52, 0x23,
+    0xa3, 0x13, 0x63, 0x03, 0x03, 0x02, 0xc2, 0x27, 0x36, 0x16, 0xd7, 0x06, 0xc6, 0x55, 0xf7, 0x76,
+    0x96, 0x47, 0x46, 0x82, 0x23, 0xa3, 0x22, 0xc2, 0x27, 0x76, 0x16, 0xb6, 0x55, 0xf6, 0x36, 0x86,
+    0x56, 0x36, 0xb2, 0x23, 0xa2, 0x23, 0x72, 0x22, 0xc2, 0x26, 0x36, 0xf6, 0x46, 0x56, 0x32, 0x23,
+    0xa2, 0x26, 0x16, 0x47, 0x06, 0x36, 0xd2, 0x27, 0xd4
+};
+
+static void header_is(const thalovant_wake_verifier *v, thalovant_audio_codec codec, const char *expected,
+                      const uint8_t *captured, size_t captured_len)
 {
     uint8_t out[300];
     char metadata[256];
     size_t len = 0;
     thalovant_wire_binary_payload parsed;
     CHECK_INT_EQ(thalovant_wake_check_header(v, 7, "fr-FR", codec, out, sizeof(out), &len), THALOVANT_OK);
+    CHECK_INT_EQ(len, captured_len);
+    CHECK(len == captured_len && memcmp(out, captured, captured_len) == 0);
     CHECK_INT_EQ(thalovant_wire_binary_payload_parse(out, len, metadata, sizeof(metadata), &parsed), THALOVANT_OK);
     CHECK_INT_EQ(parsed.bin_type, THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE);
     CHECK_INT_EQ(parsed.payload_len, 0);
@@ -127,10 +165,14 @@ static void headers(void)
     memset(&none, 0, sizeof(none));
     CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"codecs\":[\"mulaw\",\"adpcm\"]}", &both), THALOVANT_OK);
     CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\"}", &plain), THALOVANT_OK);
-    header_is(&both, THALOVANT_AUDIO_PCM16, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\"}");
-    header_is(&both, THALOVANT_AUDIO_MULAW, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\",\"codec\":\"mulaw\"}");
-    header_is(&both, THALOVANT_AUDIO_ADPCM, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\",\"codec\":\"adpcm\"}");
-    header_is(&plain, THALOVANT_AUDIO_PCM16, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\"}");
+    header_is(&both, THALOVANT_AUDIO_PCM16, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\"}",
+              HEADER_PCM16, sizeof(HEADER_PCM16));
+    header_is(&both, THALOVANT_AUDIO_MULAW, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\",\"codec\":\"mulaw\"}",
+              HEADER_MULAW, sizeof(HEADER_MULAW));
+    header_is(&both, THALOVANT_AUDIO_ADPCM, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\",\"codec\":\"adpcm\"}",
+              HEADER_ADPCM, sizeof(HEADER_ADPCM));
+    header_is(&plain, THALOVANT_AUDIO_PCM16, "{\"lang\":\"fr-FR\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"7\"}",
+              HEADER_PCM16, sizeof(HEADER_PCM16));
     /* A codec the hub did not list is not sent. */
     CHECK_INT_EQ(thalovant_wake_check_header(&plain, 7, "fr-FR", THALOVANT_AUDIO_MULAW, out, sizeof(out), &len), THALOVANT_ERR_UNSUPPORTED);
     CHECK_INT_EQ(thalovant_wake_check_header(&plain, 7, "fr-FR", THALOVANT_AUDIO_ADPCM, out, sizeof(out), &len), THALOVANT_ERR_UNSUPPORTED);

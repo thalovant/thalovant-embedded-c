@@ -49,7 +49,7 @@
       "status": "not-applicable"
     },
     "identity": {
-      "reason": "Caller owns credential storage; C consumes supplied keys and credentials. Python 0.14.2 (#124, #126) strips `user:password@` from every URL string in `as_dict()` and bootstrap redaction, including strings that do not parse and a scheme-less `//user:pw@host`, keeping the host as written; thalovant_identity_parse() only copies fields into the caller's thalovant_identity, and there is no `as_dict()`, no serializer and no URL redaction here, so nothing is redacted; a caller that logs an endpoint or a hub URL it parsed must cut `user:password@` itself.",
+      "reason": "Caller owns credential storage; C consumes supplied keys and credentials. Python 0.14.2 (#124, #126) strips `user:password@` from every URL string in `as_dict()` and bootstrap redaction, including strings that do not parse and a scheme-less `//user:pw@host`, keeping the host as written; thalovant_identity_parse() only copies fields into the caller's thalovant_identity, and there is no `as_dict()`, no serializer and no URL redaction here, so nothing is redacted; a caller that logs an endpoint or a hub URL it parsed must cut everything before the host's `@` itself, a user name or token without a password included.",
       "status": "not-applicable"
     },
     "intercom": {

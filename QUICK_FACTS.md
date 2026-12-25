@@ -3,7 +3,7 @@
 | Fact | Value |
 | :--- | :--- |
 | Package | libthalovant (static library, include/thalovant) |
-| Version | 0.12.2 (VERSION) |
+| Version | 0.12.3 (VERSION) |
 | Hub frame tokens | 256 on the stack (`THALOVANT_ASK_STACK_TOKENS`), or a pool set with `thalovant_ask_use_tokens()` (0.11.0); `thalovant_json_count()` measures a frame |
 | Regional ask fields | `thalovant_ask_region`, `thalovant_ask_build_payload_with_region()`, `thalovant_ask_build_frame_with_region()` (`include/thalovant/ask.h`); top-level context `system_unit`, `temperature_unit`, `time_format`, `date_format`; at most 16 bytes each (`THALOVANT_ASK_REGION_HINT_MAX`) |
 | Public surface | caller-buffer wire functions (include/thalovant) |

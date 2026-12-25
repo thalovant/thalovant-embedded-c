@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.3 - 2026-12-25
+
+Documentation and tests only: no function, wire byte or error code changed.
+
+- **What to cut from a hub address before you log it.** The FAQ said `user:password@`; an address can also carry a name or token alone (`mqtt://token@broker`). Cut everything between `//` and the last `@` before the host.
+- **Where the compressed-metadata bit is** (`docs/noise-v3.md`). It is counted from the byte that holds the frame's start bit, which is `09` in an unversioned frame and `0c` in a versioned one, not always from a `09`. Reading `metadata_compressed` was and stays the simple way.
+- The headers of `thalovant_wake_check_header()` (PCM16, mu-law, ADPCM) are now compared byte for byte with what the hub's own encoder writes.
+
 ## 0.12.2 - 2026-12-24
 
 Documentation only: no function, wire byte or error code changed.
