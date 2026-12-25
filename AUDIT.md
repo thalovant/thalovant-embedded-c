@@ -21,7 +21,7 @@ Known issues, technical debt and their status, from test runs and code reading. 
 
 ## Open
 
-- **The regional ask fields have no fixture from a reference SDK** (CodeRabbit on #47). `system_unit`, `temperature_unit`, `time_format` and `date_format` are sent by this library only, so there is nothing to capture. `regional_hints()` in `tests/test_request_helpers.c` compares the whole payload byte for byte with a written one, with and without hints, and with no region. If a reference SDK gains them, capture its frame there.
+- **The regional ask fields have no fixture from a reference SDK** (CodeRabbit on #47). `system_unit`, `temperature_unit`, `time_format` and `date_format` are sent by this library only, so there is nothing to capture. `regional_hints()` in `tests/test_request_helpers.c` compares the whole payload byte for byte with a written one, with and without hints; with no region, it must equal the payload of the hints-only builder. If a reference SDK gains them, capture its frame there.
 
 - **`thalovant_wire_encode_binary()` writes frames current hubs refuse for `bin` and for unknown types** (found 2026-12-08, left unchanged in 0.9.0 on purpose; the fix changes wire bytes and needs its own release note).
   - *Evidence.* `src/wire.c:517-544`. An unknown `msg_type` becomes code 11 at `src/wire.c:523-526`, and `"3rdparty"` maps to 11 in the table at `src/wire.c:20`; `include/thalovant/wire.h:150` documents that fallback. `src/wire.c:538-541` writes `0x80 | (type << 1)`, the metadata length, the metadata and the payload, and never the 4-bit payload-type field that a BINARY (code 12) frame carries after its metadata.
