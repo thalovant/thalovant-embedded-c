@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-24: 0.12.2, the guides say when the hub has accepted the device
+
+Why: the Python SDK reported a send as done on a connection the hub was refusing (thalovant-python-sdk #134). This library sends nothing itself, but its guides led a caller to write the same bug.
+
+Changed: `docs/noise-v3.md` (step 6 and a new section), `docs/linux-websocket.md`, `docs/esp32-voice.md`, a comment in `include/thalovant/noise.h`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `CHANGELOG.md`, the version files, and `contracts/sdk-parity.json` (Python reference `afabee10879a`).
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 19862 checks, 0 failures each, plus 3 in the topics overflow binary. The guide's state machine compiled with `-std=c99 -Wall -Wextra -Werror -pedantic` on both compilers and gave the documented verdict for closes 1000, 1005, 1006, 1008 and 1011, for a KK handshake, for a frame from the hub, and across a clock wrap. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: read the library for any send path, wrote the guides and these notes. Oversight: task set by the owner; CI on the PR; no line-by-line human review before merge.
+
 ## 2026-12-17: records Python reference 3518b4993cd9
 
 Changed: `contracts/sdk-parity.json` only. In the Python SDK a connection attempt no longer holds the session's lock (thalovant-python-sdk #131). This library has no session: the caller owns the connection and every dial, so there is nothing to change here.

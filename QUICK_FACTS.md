@@ -3,11 +3,12 @@
 | Fact | Value |
 | :--- | :--- |
 | Package | libthalovant (static library, include/thalovant) |
-| Version | 0.12.0 (VERSION) |
+| Version | 0.12.2 (VERSION) |
 | Hub frame tokens | 256 on the stack (`THALOVANT_ASK_STACK_TOKENS`), or a pool set with `thalovant_ask_use_tokens()` (0.11.0); `thalovant_json_count()` measures a frame |
 | Regional ask fields | `thalovant_ask_region`, `thalovant_ask_build_payload_with_region()`, `thalovant_ask_build_frame_with_region()` (`include/thalovant/ask.h`); top-level context `system_unit`, `temperature_unit`, `time_format`, `date_format`; at most 16 bytes each (`THALOVANT_ASK_REGION_HINT_MAX`) |
 | Public surface | caller-buffer wire functions (include/thalovant) |
-| Parity | consumer of the Python reference; acknowledges digest `74308d18b1bf` (thalovant-python-sdk #130) in `contracts/sdk-parity.json` |
+| Parity | consumer of the Python reference; acknowledges digest `afabee10879a` (thalovant-python-sdk #134) in `contracts/sdk-parity.json` |
+| Hub acceptance after XX | the caller waits: a frame that decrypts, or the link open 750 ms after the handshake; a close with 1000, 1005 or 1008 before that is a refusal; see `docs/noise-v3.md` |
 | Resend after a dropped link | `thalovant_resend_*` (`include/thalovant/resend.h`) |
 | Hub-confirmed wake word | `thalovant_wake_*` (`include/thalovant/wake_check.h`) |
 | Upload codecs | mu-law, IMA ADPCM encoders (`include/thalovant/audio_codec.h`) |

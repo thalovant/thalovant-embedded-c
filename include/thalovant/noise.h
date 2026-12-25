@@ -30,6 +30,11 @@ int thalovant_noise_psk(const uint8_t *password, size_t password_len, const uint
                         size_t node_id_len, uint64_t *scratch, size_t scratch_words,
                         uint8_t out[32]);
 
+/* `ready` means the transport keys are derived on this side. After XX it does
+ * not mean the hub accepted this client: the hub judges the static key in the
+ * last message you write, and refuses by closing. Wait for its verdict before
+ * reporting a send as done: docs/noise-v3.md, "The last message you write is
+ * not acceptance". */
 typedef struct {
     uint8_t ck[32], hash[32], key[32], psk[32];
     uint8_t local_static[32], local_public[32], ephemeral[32], remote_static[32],

@@ -94,13 +94,110 @@ is vendored. Platform threat models may still require specialist review.
    data; `state.ready` is a crypto state, not proof that your socket sent bytes.
 6. The first encrypted application frame is the ordinary HiveMind `hello`
    containing `site_id`, `pubkey` and `session.session_id`. Send it as described
-   below. Only then report the connection ready to callers.
+   below. After XX, do not report the connection ready yet, and do not report
+   anything you send on it as sent: the hub has not accepted you. See
+   [the next section](#the-last-message-you-write-is-not-acceptance).
 
 Allocate at least payload length + 96 bytes for each handshake write and at
 least received-message length for each read output. Every error is terminal,
 including an insufficient buffer: close the connection and call
 `thalovant_noise_init` with a **new ephemeral key** for the next attempt.
 No connection function silently downgrades or erases a pin.
+
+## The last message you write is not acceptance
+
+In XXpsk2 your static key travels in the last handshake message, the one you
+write. The hub judges it after that. If it accepts, it says nothing. If it
+refuses, for example because it has another key pinned for this client, it
+closes the connection, and that close can arrive after you have already sent
+your `hello` and a first event. A device that reports success as soon as its
+write returns then says "sent" for an event the hub never took.
+
+`state.ready` does not tell you either. It means the keys are derived on your
+side.
+
+This library has no socket and no clock, so the wait is yours. Write your
+frame, then wait for the first of these. Do not hold the frame back, and do not
+sleep for a fixed time.
+
+| What you see | What it means |
+| ------------ | ------------- |
+| The handshake was KK, and `thalovant_noise_read` accepted the hub's answer | accepted; no wait. The hub needed the key it pinned for you to write that answer |
+| `thalovant_noise_decrypt` returned `THALOVANT_OK` for a frame from the hub | accepted; stop waiting |
+| The connection is still open 750 ms after the handshake ended | accepted. The hub kept it |
+| The connection closed first | not accepted; the send failed. Read the close code |
+
+A close before any frame from the hub has decrypted, during the handshake or
+within 750 ms after it, reads like this:
+
+| Close code | What it means |
+| ---------- | ------------- |
+| 1000, 1008, or no status (your API may say 1005) | refused. After a finished XX handshake: the hub has another key pinned for this client, so pair the device again or give it back its key. During the handshake: the hub did not accept the credentials; a KK attempt is followed by one XX attempt, as described above |
+| anything else, or no close frame at all (1006) | a lost connection, not a refusal. Reconnect |
+
+What to watch for:
+
+- **Running out of time is not acceptance by itself.** Before you accept at
+  750 ms, read what is already on the socket. If your task was blocked past the
+  750 ms, the timer and a close that arrived in time are both waiting for you,
+  and the close wins.
+- **Keep the verdict with its connection.** Reset it when you dial again, and do
+  not give a new connection the refusal of an old one.
+- **Never write the frame again** when the connection closes during the wait.
+  The hub may have taken the first copy. `thalovant/resend.h` has the rule: any
+  byte of an ask may have left, so it is not resent.
+- **A refused key stays refused.** After a finished XX handshake, retrying does
+  not help: tell the person to pair the device again. A refusal during the
+  handshake can also be a connection created a moment ago that its hub has not
+  admitted yet, so retry that one slowly, for a few minutes, before giving up.
+- **A health check has the same hole.** Do not show "connected" before the
+  verdict.
+
+The wait costs up to 750 ms, once, on the first send of a connection opened with
+XX when the hub stays silent. It proves that the hub kept the connection, not
+that it acted on the event. A refusal later than 750 ms is not seen.
+
+One way to keep the verdict, with a millisecond clock of your own:
+
+```c
+typedef enum { LINK_WAITING, LINK_ACCEPTED, LINK_REFUSED, LINK_LOST } link_verdict;
+static link_verdict verdict;      /* one per connection: reset it on every dial */
+static uint32_t handshake_ended_ms;
+
+/* After the last handshake message: written by you (XX) or read by you (KK). */
+static void on_handshake_done(const thalovant_noise *noise, uint32_t now_ms)
+{
+    handshake_ended_ms = now_ms;
+    verdict = noise->pattern == THALOVANT_NOISE_KK ? LINK_ACCEPTED : LINK_WAITING;
+}
+
+/* After thalovant_noise_decrypt() returned THALOVANT_OK. */
+static void on_hub_frame(void)
+{
+    if (verdict == LINK_WAITING) verdict = LINK_ACCEPTED;
+}
+
+/* The socket closed. `code` is 1005 for a close frame without a status and
+ * 1006 when there was no close frame. */
+static void on_close(int code)
+{
+    if (verdict != LINK_WAITING) return; /* accepted before: an ordinary drop */
+    verdict = (code == 1000 || code == 1005 || code == 1008) ? LINK_REFUSED : LINK_LOST;
+}
+
+/* Every loop turn, AFTER reading everything the socket holds. */
+static void on_tick(uint32_t now_ms)
+{
+    if (verdict == LINK_WAITING && now_ms - handshake_ended_ms >= 750u) verdict = LINK_ACCEPTED;
+}
+```
+
+After writing a frame, report it as sent only once `verdict` is
+`LINK_ACCEPTED`. `LINK_REFUSED` and `LINK_LOST` are a failed send.
+
+This works for WSS. MQTT has no close from the hub to read, so an MQTT device
+knows the hub accepted it only after KK or after the first frame that decrypts.
+Over HTTP each request is answered: use that answer.
 
 ## Application frames
 
