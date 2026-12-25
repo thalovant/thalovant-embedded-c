@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.4 - 2026-12-25
+
+- **A blank port is blank at any length.** A port made of 32 spaces or more did not fit the buffer `thalovant_json_as_int()` reads a number in, so `thalovant_identity_parse()` refused the file with `THALOVANT_ERR_INVALID` instead of taking the next spelling. Leading whitespace, escaped or not, is now skipped first. No function or wire byte changed. Found by the automated review of #59.
+
 ## 0.12.3 - 2026-12-25
 
 No function, wire byte or error code was added or changed; one field of an identity file is read differently.
