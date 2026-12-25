@@ -8,7 +8,7 @@
  *   crypto_key      cryptoKey
  *   site_id         siteId | site
  *   default_master  defaultMaster | hub_http_host | host | master
- *   default_port    defaultPort | hub_http_port | port
+ *   default_port    defaultPort | port | hub_http_port (the first not blank)
  *   default_path    defaultPath | hub_http_path | path | uri_path
  *   public_key      publicKey
  *   mqtt.endpoint     broker_url | brokerUrl
@@ -61,7 +61,8 @@ typedef struct {
  * Returns THALOVANT_OK, THALOVANT_ERR_JSON on malformed JSON,
  * THALOVANT_ERR_MISSING when access_key/password/site_id/default_master is
  * absent, THALOVANT_ERR_NOMEM when a value overflows its buffer, and
- * THALOVANT_ERR_INVALID for a non-positive/non-integer default_port.
+ * THALOVANT_ERR_INVALID when the first port that is not blank is no positive
+ * integer.
  */
 int thalovant_identity_parse(const char *json, size_t len, thalovant_identity *out);
 

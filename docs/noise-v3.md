@@ -256,9 +256,10 @@ bytes. The metadata is a JSON object of at most M = 255 bytes: the length
 field is 8 bits and `hivemind_bus_client` refuses longer metadata. The encoder
 never compresses. A hub may send zlib-compressed metadata (bit `0x10` of the
 second byte of an unversioned frame, of the third of a versioned one, whose
-8-bit version comes first -- counted from the `09` byte: the parser also
-accepts zero bytes before it, which move both; read `metadata_compressed`
-rather than the byte); the parser then returns `THALOVANT_ERR_UNSUPPORTED` with
+8-bit version comes first -- counted from the byte that holds the start bit,
+the first one that is not zero: `09` in an unversioned frame, `0c` in a
+versioned one. The parser also accepts zero bytes before it, which move both;
+read `metadata_compressed` rather than the byte); the parser then returns `THALOVANT_ERR_UNSUPPORTED` with
 `metadata_compressed` set, an empty metadata string, and the payload type and
 clip intact, since the clip itself is never compressed. Older hub
 clients cannot parse zero-length metadata, so send `{}` rather than nothing
