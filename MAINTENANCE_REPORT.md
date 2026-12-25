@@ -2,7 +2,7 @@
 
 ## 2026-12-25: 0.12.4, a blank port of any length
 
-Changed: `src/json.c` (`skip_leading_space`, used by `thalovant_json_as_int`), `tests/test_identity.c`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files, the evidence hashes in `contracts/sdk-parity.json`. Why: the automated review of #59 pointed out that a string port of 32 spaces was refused, though 0.12.3 says a blank port hides no other.
+Changed: `src/json.c` (`skip_leading_space`, used by `thalovant_json_as_int`), `tests/test_identity.c`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files. Why: the automated review of #59 pointed out that a string port of 32 spaces was refused, though 0.12.3 says a blank port hides no other.
 
 Verification: `make test CC=gcc` and `make test CC=clang`, 19898 checks, 0 failures each, plus 3 in the topics overflow binary. The new cases are 31 and 32 spaces, 32 spaces with the escapes `\t \n \r \f \u0020`, 32 spaces before a number, and two that must still be refused. A number followed by more than about 27 spaces is still refused. Not run on a device or against a live hub.
 
