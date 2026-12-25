@@ -48,6 +48,19 @@ so no disconnect event comes.
 - Words that have not come back when their connection is gone will never come. Send the recording again on the new
   connection, once, within a few seconds; keep it in PSRAM until the words are back.
 
+## "Sent", and the hub never got it
+
+**Symptom.** The device says the question or the event went out. The hub has no trace of it. The connection drops a
+moment later, and again after every reconnect.
+
+**Cause.** The hub refused the device's key, usually because the key was erased or replaced since the device was paired.
+It can only do that after the last handshake message, which the device writes, so the refusal is a close that arrives
+after the first frames have gone out.
+
+**Fix.** After an XX handshake, wait for the hub's verdict before reporting anything as sent or showing "connected". The
+rule and a small state machine are in [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance). When the
+key is refused, stop retrying and ask for the device to be paired again.
+
 ## The device joins the far access point, and stays there
 
 **Symptom.** Hung sends and dropped questions on some boots and not others, in a house with a mesh. On the Mini it was

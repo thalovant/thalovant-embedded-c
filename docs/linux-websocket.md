@@ -22,7 +22,7 @@ thalovant_crypto_runtime_key(identity.crypto_key, key);
 /* WSS endpoint: from the identity's data-plane endpoints, or
  * default_master when it is already a ws(s):// URL. */
 char authorization[256];
-thalovant_wire_authorization("ThalovantEmbeddedC/0.12.1", identity.access_key,
+thalovant_wire_authorization("ThalovantEmbeddedC/0.12.2", identity.access_key,
                              authorization, sizeof(authorization));
 
 char url[512];
@@ -81,7 +81,7 @@ static void handle_frame(const char *json, size_t len)
                                              identity.site_id,
                                              hello, sizeof(hello));
         ws_send_text(hello, (size_t)hello_len); /* plaintext, by design */
-        handshake_complete = true;
+        handshake_complete = true; /* seal from here on; not accepted yet, see 4 */
         return;
     }
     if (handshake_complete && strcmp(frame.msg_type, "bus") == 0) {
@@ -133,7 +133,30 @@ send_frame(frame, (size_t)frame_len);
 Note `thalovant_envelope_encrypt_json` seals in place: `frame_json` holds
 ciphertext bytes afterwards — rebuild or copy it if you need to resend.
 
-## 4. Lifecycle notes
+## 4. When a frame counts as sent
+
+`ws_send_text()` returning, or `handshake_complete` being true, does not mean
+that the hub accepted you. The hub answers a client it refuses by closing the
+connection, and that close can arrive after your hello and your first frame.
+Wait for the verdict before you tell anyone the frame was sent, and read the
+close code where libwebsockets hands it over:
+
+```c
+case LWS_CALLBACK_WS_PEER_INITIATED_CLOSE: {
+    /* The code is optional: a close frame without one is 1005. */
+    const uint8_t *close_frame = in;
+    int code = len >= 2 ? (close_frame[0] << 8 | close_frame[1]) : 1005;
+    on_close(code);
+    break;
+}
+```
+
+`on_close()` and the rest of the rule (what proves acceptance, the 750 ms, which
+codes are a refusal) are in
+[noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance). This
+legacy v2 handshake has no KK, so that signal never comes here.
+
+## 5. Lifecycle notes
 
 - **Keepalive**: libwebsockets ping/pong suffices; the hub does not require
   application-level pings.

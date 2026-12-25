@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.2 - 2026-12-24
+
+Documentation only: no function, wire byte or error code changed.
+
+- **The last handshake message you write is not acceptance.** After XX, a hub that refuses this device's key says so by closing the connection, after your last handshake message and possibly after your first frames. The guides did not say it, so a device that followed them could report an event as sent that the hub never took. [docs/noise-v3.md](docs/noise-v3.md#the-last-message-you-write-is-not-acceptance) now says what to wait for (a KK handshake, a frame that decrypts, the link still open 750 ms after the handshake, or the close), which close codes are a refusal (1000, 1005 and 1008 before any frame from the hub), and shows a small state machine for it. `docs/linux-websocket.md`, `docs/esp32-voice.md` and the comment on `thalovant_noise.ready` point to it.
+- If your firmware reports "connected" or "sent" as soon as its handshake or its write is done, add this wait. The library cannot do it for you: it has no socket and no clock.
+- `contracts/sdk-parity.json` acknowledges the Python reference `afabee10879a` (thalovant-python-sdk #134).
+
 ## 0.12.1 - 2026-12-24
 
 - When `thalovant_ask_classify` returns `THALOVANT_ASK_WAITING`, a managed hub has queued the matching question. Keep collecting the final reply without repeating the command. Your application owns the clock. Before any reply, you can extend the default deadline once by 45 seconds. Keep caller deadlines fixed.
