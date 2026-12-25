@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-25: 0.12.4, a blank port of any length
+
+Changed: `src/json.c` (`skip_leading_space`, used by `thalovant_json_as_int`), `tests/test_identity.c`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files, the evidence hashes in `contracts/sdk-parity.json`. Why: the automated review of #59 pointed out that a string port of 32 spaces was refused, though 0.12.3 says a blank port hides no other.
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 19898 checks, 0 failures each, plus 3 in the topics overflow binary. The new cases are 31 and 32 spaces, 32 spaces with the escapes `\t \n \r \f \u0020`, 32 spaces before a number, and two that must still be refused. A number followed by more than about 27 spaces is still refused. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: implementation, tests and these notes. Oversight: task set by the owner; CI on the PR; no line-by-line human review before merge.
+
 ## 2026-12-25: 0.12.3, the automated review comments still open on merged pull requests
 
 Eight threads were left open on #46, #47, #49, #50, #54, #55 and #56. Each was checked against `main` (77b3568).

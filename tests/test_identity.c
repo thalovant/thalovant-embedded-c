@@ -124,6 +124,10 @@ static void test_a_blank_port_hides_no_other(void)
         { "\"defaultPort\":null,\"port\":5681", 5681 },
         { "\"defaultPort\":\"  \",\"port\":5681", 5681 },
         { "\"port\":\"\\t\",\"hub_http_port\":\"5681\"", 5681 },
+        { "\"defaultPort\":\"                               \",\"port\":5681", 5681 },
+        { "\"defaultPort\":\"                                \",\"port\":5681", 5681 },
+        { "\"defaultPort\":\"                                \\t\\n\\r\\f\\u0020\",\"port\":5681", 5681 },
+        { "\"defaultPort\":\"                                5682\",\"port\":5681", 5682 },
         { "\"hub_http_port\":5682,\"port\":5681", 5681 },
         { "\"defaultPort\":\"  \"", 5679 },
         { "\"default_port\":null,\"defaultPort\":\"\",\"port\":\" \",\"hub_http_port\":\"\"", 5679 },
@@ -134,6 +138,10 @@ static void test_a_blank_port_hides_no_other(void)
         CHECK_INT_EQ(port, cases[i].port);
     }
     CHECK_INT_EQ(parse_port("\"defaultPort\":\"nope\",\"port\":5681", &port),
+                 THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(parse_port("\"defaultPort\":\"                                x\",\"port\":5681", &port),
+                 THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(parse_port("\"defaultPort\":\"\\u00a0\",\"port\":5681", &port),
                  THALOVANT_ERR_INVALID);
     CHECK_INT_EQ(parse_port("\"defaultPort\":{},\"port\":5681", &port), THALOVANT_ERR_INVALID);
 }

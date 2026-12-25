@@ -514,11 +514,34 @@ int thalovant_json_as_string(const char *js, const thalovant_json_tok *tok, char
     return THALOVANT_ERR_INVALID;
 }
 
+/* Moves the start of a string token past its leading whitespace, escaped or
+ * not, so that the length of a blank does not count against a small buffer. */
+static void skip_leading_space(const char *js, thalovant_json_tok *tok)
+{
+    while (tok->start < tok->end) {
+        const char *at = js + tok->start;
+        int width = 1;
+        if (*at == '\\' && at[1] == 'u') {
+            unsigned long cp = read_u16_escape(at + 2);
+            if (cp > 0x7f || !isspace((int)cp)) return;
+            width = 6;
+        } else if (*at == '\\') {
+            if (strchr("tnrf", at[1]) == NULL) return;
+            width = 2;
+        } else if (!isspace((unsigned char)*at)) {
+            return;
+        }
+        tok->start += width;
+    }
+}
+
 int thalovant_json_as_int(const char *js, const thalovant_json_tok *tok, long *out)
 {
     if (out == NULL) return THALOVANT_ERR_INVALID;
     char buf[32];
-    int len = thalovant_json_as_string(js, tok, buf, sizeof(buf));
+    thalovant_json_tok trimmed = *tok;
+    if (trimmed.type == THALOVANT_JSON_STRING) skip_leading_space(js, &trimmed);
+    int len = thalovant_json_as_string(js, &trimmed, buf, sizeof(buf));
     if (len < 0) {
         return THALOVANT_ERR_INVALID;
     }
