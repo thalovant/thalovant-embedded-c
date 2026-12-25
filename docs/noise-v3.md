@@ -124,7 +124,7 @@ sleep for a fixed time.
 | ------------ | ------------- |
 | The handshake was KK, and `thalovant_noise_read` accepted the hub's answer | accepted; no wait. The hub needed the key it pinned for you to write that answer |
 | `thalovant_noise_decrypt` returned `THALOVANT_OK` for a frame from the hub | accepted; stop waiting |
-| The connection is still open 750 ms after the handshake ended | accepted. The hub kept it |
+| WSS only: the connection is still open 750 ms after the handshake ended | accepted. The hub kept it |
 | The connection closed first | not accepted; the send failed. Read the close code |
 
 A close before any frame from the hub has decrypted, during the handshake or
@@ -144,8 +144,9 @@ What to watch for:
 - **Keep the verdict with its connection.** Reset it when you dial again, and do
   not give a new connection the refusal of an old one.
 - **Never write the frame again** when the connection closes during the wait.
-  The hub may have taken the first copy. `thalovant/resend.h` has the rule: any
-  byte of an ask may have left, so it is not resent.
+  The hub may have taken the first copy. The one exception is audio sent only to
+  be transcribed: `thalovant_resend_hold()` (`thalovant/resend.h`) says whether
+  it may go once more. An ask of which any byte may have left never does.
 - **A refused key stays refused.** After a finished XX handshake, retrying does
   not help: tell the person to pair the device again. A refusal during the
   handshake can also be a connection created a moment ago that its hub has not
@@ -161,12 +162,15 @@ One way to keep the verdict, with a millisecond clock of your own:
 
 ```c
 typedef enum { LINK_WAITING, LINK_ACCEPTED, LINK_REFUSED, LINK_LOST } link_verdict;
-static link_verdict verdict;      /* one per connection: reset it on every dial */
+/* One of each per connection. On every dial: LINK_WAITING and false. */
+static link_verdict verdict;
+static bool handshake_done;
 static uint32_t handshake_ended_ms;
 
 /* After the last handshake message: written by you (XX) or read by you (KK). */
 static void on_handshake_done(const thalovant_noise *noise, uint32_t now_ms)
 {
+    handshake_done = true;
     handshake_ended_ms = now_ms;
     verdict = noise->pattern == THALOVANT_NOISE_KK ? LINK_ACCEPTED : LINK_WAITING;
 }
@@ -188,7 +192,8 @@ static void on_close(int code)
 /* Every loop turn, AFTER reading everything the socket holds. */
 static void on_tick(uint32_t now_ms)
 {
-    if (verdict == LINK_WAITING && now_ms - handshake_ended_ms >= 750u) verdict = LINK_ACCEPTED;
+    if (verdict == LINK_WAITING && handshake_done && now_ms - handshake_ended_ms >= 750u)
+        verdict = LINK_ACCEPTED;
 }
 ```
 

@@ -6,7 +6,7 @@ Why: the Python SDK reported a send as done on a connection the hub was refusing
 
 Changed: `docs/noise-v3.md` (step 6 and a new section), `docs/linux-websocket.md`, `docs/esp32-voice.md`, a comment in `include/thalovant/noise.h`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `CHANGELOG.md`, the version files, and `contracts/sdk-parity.json` (Python reference `afabee10879a`).
 
-Verification: `make test CC=gcc` and `make test CC=clang`, 19862 checks, 0 failures each, plus 3 in the topics overflow binary. The guide's state machine compiled with `-std=c99 -Wall -Wextra -Werror -pedantic` on both compilers and gave the documented verdict for closes 1000, 1005, 1006, 1008 and 1011, for a KK handshake, for a frame from the hub, and across a clock wrap. Not run on a device or against a live hub.
+Verification: `make test CC=gcc` and `make test CC=clang`, 19862 checks, 0 failures each, plus 3 in the topics overflow binary. The guide's state machine compiled with `-std=c99 -Wall -Wextra -Werror -pedantic` on both compilers and gave the documented verdict for closes 1000, 1005, 1006, 1008 and 1011, for a KK handshake, for a frame from the hub, for a timer before the handshake has ended, and across a clock wrap. Not run on a device or against a live hub.
 
 Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: read the library for any send path, wrote the guides and these notes. Oversight: task set by the owner; CI on the PR; no line-by-line human review before merge.
 
