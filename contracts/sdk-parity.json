@@ -49,7 +49,7 @@
       "status": "not-applicable"
     },
     "identity": {
-      "reason": "Caller owns credential storage; C consumes supplied keys and credentials. Python 0.14.2 (#124, #126) strips `user:password@` from every URL string in `as_dict()` and bootstrap redaction, including strings that do not parse and a scheme-less `//user:pw@host`, keeping the host as written; thalovant_identity_parse() only copies fields into the caller's thalovant_identity, and there is no `as_dict()`, no serializer and no URL redaction here, so nothing is redacted; a caller that logs an endpoint or a hub URL it parsed must cut everything before the host's `@` itself, a user name or token without a password included.",
+      "reason": "Caller owns credential storage; C consumes supplied keys and credentials. Python 0.14.2 (#124, #126) strips `user:password@` from every URL string in `as_dict()` and bootstrap redaction, including strings that do not parse and a scheme-less `//user:pw@host`, keeping the host as written; thalovant_identity_parse() only copies fields into the caller's thalovant_identity, and there is no `as_dict()`, no serializer and no URL redaction here, so nothing is redacted; a caller that logs an endpoint or a hub URL it parsed must cut everything before the host's `@` itself, a user name or token without a password included. Python #135 changed what a redaction cuts, which does not apply for the same reason, and which port spelling counts: thalovant_identity_parse() follows it (the first of default_port, defaultPort, port and hub_http_port that is not blank; tests/test_identity.c).",
       "status": "not-applicable"
     },
     "intercom": {
@@ -176,7 +176,8 @@
     "1d789d9a59eaa6ab00e820e34ffaf8099d5f4376db46d113998e88fb7dba8f03",
     "3518b4993cd90d5e37c54bced7ac4e817c0da2f816111dbabd1633d050d24a4f",
     "3d1da709c8ed4b3bf79e808df8031e3def8ce26675e05f30e0f8c63571fbdd24",
-    "afabee10879a75fdb9076de0201c261d65301f41fc5b6206e5b09b5df0efe72b"
+    "afabee10879a75fdb9076de0201c261d65301f41fc5b6206e5b09b5df0efe72b",
+    "6b71813d4c50838a85d5b83c4920dad19d0f2e4155e74d413f229db9b833ad4e"
   ],
   "schema_version": 1
 }

@@ -100,6 +100,44 @@ static void test_incomplete_mqtt_ignored(void)
     CHECK(!identity.mqtt.present); /* missing password: unusable */
 }
 
+static int parse_port(const char *fields, int *port)
+{
+    char js[256];
+    thalovant_identity identity;
+    snprintf(js, sizeof(js),
+             "{\"access_key\":\"a\",\"password\":\"p\",\"site_id\":\"s\","
+             "\"default_master\":\"m\",%s}",
+             fields);
+    int rc = thalovant_identity_parse(js, strlen(js), &identity);
+    *port = identity.default_port;
+    return rc;
+}
+
+static void test_a_blank_port_hides_no_other(void)
+{
+    static const struct {
+        const char *fields;
+        int port;
+    } cases[] = {
+        { "\"defaultPort\":\"\",\"port\":5681", 5681 },
+        { "\"default_port\":\"\",\"defaultPort\":5681", 5681 },
+        { "\"defaultPort\":null,\"port\":5681", 5681 },
+        { "\"defaultPort\":\"  \",\"port\":5681", 5681 },
+        { "\"port\":\"\\t\",\"hub_http_port\":\"5681\"", 5681 },
+        { "\"hub_http_port\":5682,\"port\":5681", 5681 },
+        { "\"defaultPort\":\"  \"", 5679 },
+        { "\"default_port\":null,\"defaultPort\":\"\",\"port\":\" \",\"hub_http_port\":\"\"", 5679 },
+    };
+    int port;
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        CHECK_INT_EQ(parse_port(cases[i].fields, &port), THALOVANT_OK);
+        CHECK_INT_EQ(port, cases[i].port);
+    }
+    CHECK_INT_EQ(parse_port("\"defaultPort\":\"nope\",\"port\":5681", &port),
+                 THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(parse_port("\"defaultPort\":{},\"port\":5681", &port), THALOVANT_ERR_INVALID);
+}
+
 static void test_errors(void)
 {
     thalovant_identity identity;
@@ -123,6 +161,7 @@ void tlv_test_identity(void)
     test_api_fixture();
     test_aliases();
     test_defaults_and_null_aliases();
+    test_a_blank_port_hides_no_other();
     test_tls_defaults_from_scheme();
     test_incomplete_mqtt_ignored();
     test_errors();

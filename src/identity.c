@@ -145,20 +145,21 @@ int thalovant_identity_parse(const char *json, size_t len, thalovant_identity *o
     if (rc < 0 && rc != THALOVANT_ERR_MISSING) return rc;
 
     out->default_port = 5679;
-    int port_tok = thalovant_json_object_get_alias(
-        json, toks, count, 0, ALIASES("default_port", "defaultPort", "hub_http_port", "port"), 4);
-    if (port_tok >= 0) {
+    /* The first spelling that is not blank: null, "" or spaces hide no other. */
+    const char *const port_names[] = { "default_port", "defaultPort", "port", "hub_http_port" };
+    for (size_t i = 0; i < sizeof(port_names) / sizeof(port_names[0]); i++) {
+        int port_tok = thalovant_json_object_get_alias(json, toks, count, 0, &port_names[i], 1);
         long port;
-        rc = thalovant_json_as_int(json, &toks[port_tok], &port);
-        if (rc == THALOVANT_OK) {
-            if (port <= 0 || port > 65535) {
-                return THALOVANT_ERR_INVALID;
-            }
-            out->default_port = (int)port;
-        } else if (rc != THALOVANT_ERR_MISSING) {
-            /* An empty string keeps the default; junk is an error. */
+        rc = port_tok < 0 ? THALOVANT_ERR_MISSING
+                          : thalovant_json_as_int(json, &toks[port_tok], &port);
+        if (rc == THALOVANT_ERR_MISSING) {
+            continue;
+        }
+        if (rc != THALOVANT_OK || port <= 0 || port > 65535) {
             return THALOVANT_ERR_INVALID;
         }
+        out->default_port = (int)port;
+        break;
     }
 
     if (out->access_key[0] == '\0' || out->password[0] == '\0' || out->site_id[0] == '\0' ||

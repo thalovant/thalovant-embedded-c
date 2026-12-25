@@ -4,11 +4,11 @@
 
 Eight threads were left open on #46, #47, #49, #50, #54, #55 and #56. Each was checked against `main` (77b3568).
 
-Changed: `FAQ.md` and the `identity` reason in `contracts/sdk-parity.json` (a user name or token without a password is userinfo too, #50), `docs/noise-v3.md` (the compressed bit is counted from the start-bit byte: a versioned frame is `0c 01 90 00`, with no `09` in it, #49), `tests/test_wake_check.c` (the three check headers captured from the hub's encoder, `hivemind_bus_client` 1.2.3a1 with bitstring 4.4.0, #54), `AUDIT.md`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files.
+Changed: `FAQ.md` and the `identity` reason in `contracts/sdk-parity.json` (a user name or token without a password is userinfo too, #50), `docs/noise-v3.md` (the compressed bit is counted from the start-bit byte: a versioned frame is `0c 01 90 00`, with no `09` in it, #49), `tests/test_wake_check.c` (the three check headers captured from the hub's encoder, `hivemind_bus_client` 1.2.3a1 with bitstring 4.4.0, #54), `AUDIT.md`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files. Ported from thalovant-python-sdk #135: the port is the first spelling that is not blank (`thalovant_identity_parse()` in `src/identity.c`, `include/thalovant/identity.h`, `test_a_blank_port_hides_no_other` in `tests/test_identity.c`). Its other changes do not apply: there is no question queue, no session and no URL redaction here. The contract records its digest `6b71813d4c50`.
 
 Not changed: the length check on a waiting notice's request id is already in #56 (`src/ask.c`, `tests/test_ask.c`); the two notes on #46 were fixed by #49; the digest question on #55 is over, since Python's main has moved past both digests; a reference fixture for the regional fields cannot be captured (AUDIT, Open).
 
-Verification: `make test CC=gcc` and `make test CC=clang`, 19870 checks, 0 failures each, plus 3 in the topics overflow binary; one byte changed in the captured PCM16 header makes the header test fail. `check-sdk-parity.py --consumer thalovant-embedded-c` prints verified. Not run on a device or against a live hub.
+Verification: `make test CC=gcc` and `make test CC=clang`, 19888 checks, 0 failures each, plus 3 in the topics overflow binary; four port checks fail with the old `src/identity.c`; one byte changed in the captured PCM16 header makes the header test fail. `check-sdk-parity.py --consumer thalovant-embedded-c` prints verified. Not run on a device or against a live hub.
 
 Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: judged each thread in the code, captured the headers, edited the test and the docs. Oversight: task set by the owner; CI on the PR; no line-by-line human review before merge.
 
