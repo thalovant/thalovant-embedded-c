@@ -306,6 +306,17 @@ int thalovant_json_count(const char *js, size_t len)
     return p.count;
 }
 
+bool thalovant_json_mentions(const char *js, size_t len, const char *text)
+{
+    size_t n, i;
+    if (js == NULL || text == NULL) return false;
+    n = strlen(text);
+    if (n == 0) return false;
+    for (i = 0; i + n <= len; i++)
+        if (js[i] == text[0] && memcmp(js + i, text, n) == 0) return true;
+    return false;
+}
+
 int thalovant_json_skip(const thalovant_json_tok *toks, int count, int idx)
 {
     if (idx < 0 || idx >= count) {

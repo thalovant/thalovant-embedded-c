@@ -398,8 +398,23 @@ static void test_json_count(void)
     CHECK_INT_EQ(thalovant_json_count("\"a\\nb\"", 6), 1);
 }
 
+static void test_json_mentions(void)
+{
+    const char *js = "{\"type\":\"thalovant.wake.verdict\"}";
+    CHECK(thalovant_json_mentions(js, strlen(js), "thalovant.wake.verdict"));
+    CHECK(!thalovant_json_mentions(js, strlen(js), "thalovant.wake.verifier"));
+    CHECK(thalovant_json_mentions(js, strlen(js), "}"));  /* the last byte */
+    CHECK(thalovant_json_mentions(js, strlen(js), "{"));  /* the first */
+    CHECK(!thalovant_json_mentions(js, strlen(js) - 3, "verdict")); /* `len` ends inside it */
+    CHECK(!thalovant_json_mentions(js, 3, "thalovant"));
+    CHECK(!thalovant_json_mentions(js, strlen(js), ""));
+    CHECK(!thalovant_json_mentions(js, strlen(js), NULL));
+    CHECK(!thalovant_json_mentions(NULL, 0, "x"));
+}
+
 void tlv_test_json(void)
 {
+    test_json_mentions();
     test_json_count();
     test_basic_parse();
     test_syntax_errors();

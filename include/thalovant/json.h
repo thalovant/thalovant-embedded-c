@@ -48,6 +48,15 @@ int thalovant_json_parse(const char *js, size_t len, thalovant_json_tok *toks, i
  * Negative on invalid JSON or input, as thalovant_json_parse(). */
 int thalovant_json_count(const char *js, size_t len);
 
+/*
+ * Whether the raw bytes of `js` hold `text` (0.13.0). Nothing is parsed: a
+ * cheap first test, so that a device tokenizes only the frames that may be the
+ * message it waits for. True is a hint (another message may quote the words);
+ * false is certain unless the sender escaped a letter of `text` as \uXXXX.
+ * An empty or NULL `text` is never held.
+ */
+bool thalovant_json_mentions(const char *js, size_t len, const char *text);
+
 /* Index one past the subtree rooted at `idx` (i.e. the next sibling). */
 int thalovant_json_skip(const thalovant_json_tok *toks, int count, int idx);
 

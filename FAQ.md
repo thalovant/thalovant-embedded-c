@@ -9,6 +9,12 @@ Ask `thalovant_resend_hold()` (`include/thalovant/resend.h`). Yes, once and with
 **How does a device have its hub confirm a wake word?**
 With `include/thalovant/wake_check.h`: parse the hub's announcement, send the clip after `thalovant_wake_check_header()`, parse the verdict and let `thalovant_wake_wait_poll()` say when to decide alone. Only ask a hub that announced itself on the current connection.
 
+**May a device apply its own rule to the hub's score?**
+Yes, with `thalovant_wake_verdict.score_millionths`, and only for the model the rule was measured with: compare `thalovant_wake_verifier.model` first. `score_permille` is rounded, so use it for a log and not for a cutoff.
+
+**Every frame goes through the wake check parsers. Is that expensive?**
+Ask `thalovant_json_mentions(frame, len, THALOVANT_WAKE_VERDICT_TYPE)` first. It uses no tokens, and nearly every frame is something else.
+
 **Can I compress audio before sending it?**
 Only for a hub whose announcement lists the codec (`thalovant_wake_verifier.mulaw` / `.adpcm`). The encoders are in `include/thalovant/audio_codec.h`.
 

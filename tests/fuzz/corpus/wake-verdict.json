@@ -1,0 +1,1 @@
+{"msg_type":"bus","payload":{"type":"thalovant.wake.verdict","data":{"id":"7","confirmed":false,"score":2.5e-1,"audio_ms":2000,"ms":52.5,"score_ms":40,"reason":"busy"},"context":{}}}

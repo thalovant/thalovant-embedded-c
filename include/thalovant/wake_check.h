@@ -6,7 +6,7 @@
  *
  *   1. A hub that can confirm sends the bus message "thalovant.wake.verifier"
  *      once the connection is up: {"version": 1, "word": "...", "max_ms": 4000,
- *      "codecs": ["mulaw", "adpcm"], "after_check": true}. Parse it with
+ *      "codecs": ["mulaw", "adpcm"], "after_check": true, "model": "..."}. Parse it with
  *      thalovant_wake_verifier_parse(), and forget it when the connection
  *      drops: the announcement is per connection. A hub that announced nothing
  *      must not be asked -- it would treat the clip as a question.
@@ -15,10 +15,18 @@
  *      follows (16 kHz mono; 16-bit little-endian PCM, or a codec of
  *      thalovant/audio_codec.h that the hub listed).
  *   3. The hub answers "thalovant.wake.verdict": {"id": "7", "confirmed":
- *      true | false | null, "score": 0.98, "reason": "..."}. null means it did
- *      not score the clip, and the device decides alone.
+ *      true | false | null, "score": 0.98, "reason": "...", "ms": 52,
+ *      "score_ms": 40}. null means it did not score the clip, and the device
+ *      decides alone.
  *   4. No answer is also an answer: thalovant_wake_wait says when to stop
  *      waiting and decide alone.
+ *   5. To a hub that says "after_check", the question itself may start to go
+ *      while its verdict is awaited: thalovant_wake_question_header(). The hub
+ *      drops it unless the check was the word.
+ *
+ * Both messages are rare. thalovant_json_mentions(frame, len,
+ * THALOVANT_WAKE_VERDICT_TYPE) tells the frames worth parsing from the others
+ * without a token.
  *
  * The parsers take a whole decrypted HiveMessage frame and a caller-provided
  * token pool (64 tokens are enough for both messages with a small context).
@@ -39,6 +47,7 @@
 /* The version of the exchange these helpers speak. */
 #define THALOVANT_WAKE_CHECK_VERSION 1
 #define THALOVANT_WAKE_WORD_MAX 48
+#define THALOVANT_WAKE_MODEL_MAX 32
 
 typedef struct {
     int version;
@@ -47,6 +56,10 @@ typedef struct {
     bool mulaw;                         /* "codecs" lists "mulaw" */
     bool adpcm;                         /* "codecs" lists "adpcm" */
     bool after_check;                   /* it takes a question begun before its verdict */
+    /* The hub's name for the model it scores with (0.13.0); "" when it gave
+     * none, or one that does not fit. Scores of two models do not compare: a
+     * rule built on a score holds for the model it was measured with. */
+    char model[THALOVANT_WAKE_MODEL_MAX];
 } thalovant_wake_verifier;
 
 /*
@@ -92,12 +105,20 @@ typedef struct {
     thalovant_wake_answer answer;
     thalovant_wake_reason reason;
     int score_permille; /* the hub's score x 1000, or -1 when it gave none */
+    /* The same score x 1,000,000, for a comparison that rounding to thousandths
+     * would change; -1 when it gave none (0.13.0). */
+    int32_t score_millionths;
+    /* How long the hub took, in whole ms; -1 when it did not say (0.13.0). */
+    int hub_ms;   /* from the whole check in to its answer out ("ms") */
+    int score_ms; /* of that, the scoring itself ("score_ms") */
 } thalovant_wake_verdict;
 
 /*
  * Read a hub's verdict. Returns THALOVANT_OK and fills `out`;
  * THALOVANT_ERR_MISSING for any other message; THALOVANT_ERR_INVALID for a
- * verdict with no "confirmed"; or the tokenizer's error.
+ * verdict with no usable "confirmed" (has_id and id are filled in all the
+ * same, so that a device can stop waiting for that check); or the tokenizer's
+ * error.
  */
 int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_tok *toks,
                                  int max_toks, thalovant_wake_verdict *out);
@@ -117,6 +138,20 @@ int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_t
 int thalovant_wake_check_header(const thalovant_wake_verifier *v, uint32_t id, const char *lang,
                                 thalovant_audio_codec codec, uint8_t *out, size_t cap,
                                 size_t *out_len);
+
+/*
+ * Write the header of a question's BINARY message sent while the verdict on
+ * check `id` is awaited (0.13.0): metadata with "after_check": "<id>", and the
+ * question's 16 kHz 16-bit PCM follows. The hub drops the question unless that
+ * check was the word, so a question that must be asked anyway is sent again
+ * after a verdict that was not a yes.
+ *
+ * `lang` and the results as thalovant_wake_check_header();
+ * THALOVANT_ERR_UNSUPPORTED when `v` does not say after_check (that hub would
+ * answer the question whatever its verdict).
+ */
+int thalovant_wake_question_header(const thalovant_wake_verifier *v, uint32_t id, const char *lang,
+                                   uint8_t *out, size_t cap, size_t *out_len);
 
 /* ------------------------------------------- how long to wait for the hub */
 

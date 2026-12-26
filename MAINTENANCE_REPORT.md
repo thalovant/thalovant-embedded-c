@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-26: 0.13.0, the rest of the wake check
+
+Why: a device that uses the wake check still had to read parts of the hub's two messages itself: the model's name, the exact score, the hub's times, and the header of a question sent before its verdict.
+
+Changed: `include/thalovant/wake_check.h` and `src/wake_check.c` (`model`, `score_millionths`, `hub_ms`, `score_ms`, `thalovant_wake_question_header()`; the id is read before the answer), `include/thalovant/json.h` and `src/json.c` (`thalovant_json_mentions()`), `include/thalovant/resend.h` and `src/resend.c` (`thalovant_resend_words_lost()`), their tests, the fuzz target and two corpus files, `docs/esp32-voice.md`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `CHANGELOG.md`, the version files.
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 20072 checks, 0 failures each, plus 3 in the topics overflow binary; the same with `-fsanitize=address,undefined`; `make fuzz` for 60 s. No file bound in `contracts/sdk-parity.json` changed. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: design, implementation, tests and these notes. Oversight: task set by the owner; CI and an automated review on the PR; no person reviewed the code before merge.
+
 ## 2026-12-26: Python reference `ebc9e9832711` replaces `526244e701c4`, no change here
 
 Changed: `contracts/sdk-parity.json`. The reviews of thalovant-python-sdk #139 changed its session code before the release, so `526244e701c4` never shipped and its line is replaced. The changes are about a kept session (a sleep while connecting, the wait for an old link to close, a failed reply during a question). This library keeps no session: the caller owns the socket and the loop, so there is still nothing to port.

@@ -82,9 +82,27 @@ cfg.sta.failure_retry_cnt = 3;
 (9 s instead of 5). After the change the Mini came up on the near access point 10 boots out of 12. It also looks, while
 idle, for an access point of the same network that is 8 dB stronger and moves to it, which covers the other two.
 
+## The wake word is confirmed, and the question waits for it
+
+**Symptom.** With the hub confirming the wake word, every question starts later by the time the check takes.
+
+**Fix.** Do these in order; each works without the next.
+
+- Compress the check. A hub that lists `adpcm` takes a quarter of the bytes (`thalovant/audio_codec.h`).
+- Open the turn at once when the device's own model is as sure as it would need to be without a hub.
+- When the hub says `after_check`, start sending the question while the verdict is awaited, with the header of
+  `thalovant_wake_question_header()`. The hub drops it unless the check was the word. If the device keeps the turn on
+  its own, without the hub's yes, send the question again as an ordinary one.
+- Log `hub_ms` and `score_ms` of each verdict next to your own times. They tell a slow hub from a slow network.
+
+`thalovant_wake_wait_sent()` starts the clock for the hub's answer. Writing the last byte to the socket does not mean
+that the hub has it: on a weak uplink it can wait in the send buffer for a second. A WebSocket ping sent after the last
+piece, and its pong, is the better moment to call it.
+
 ## See also
 
 - [noise-v3.md](noise-v3.md): the session, the handshake and sending audio.
 - `include/thalovant/resend.h`: when a question may be resent.
+- `include/thalovant/json.h`: `thalovant_json_mentions()`, to parse only the frames that matter.
 - `include/thalovant/wake_check.h`: having the hub confirm the wake word, and how long to wait for it.
 - `include/thalovant/audio_codec.h`: compressing an upload for a weak uplink.

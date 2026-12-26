@@ -48,6 +48,11 @@ thalovant_resend_action thalovant_resend_poll(thalovant_resend *r, bool ready,
     return THALOVANT_RESEND_WAIT;
 }
 
+bool thalovant_resend_words_lost(bool ready, uint32_t generation, uint32_t sent_generation)
+{
+    return !ready || generation != sent_generation;
+}
+
 void thalovant_resend_cancel(thalovant_resend *r)
 {
     if (r == NULL) return;

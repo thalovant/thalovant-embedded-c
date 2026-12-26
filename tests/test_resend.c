@@ -146,6 +146,12 @@ void tlv_test_resend(void)
     thalovant_resend_cancel(&r);
     CHECK_INT_EQ(thalovant_resend_poll(&r, true, 2, 100), THALOVANT_RESEND_WAIT);
 
+    /* Words awaited on a connection that is gone will not come. */
+    CHECK(!thalovant_resend_words_lost(true, 4, 4));
+    CHECK(thalovant_resend_words_lost(false, 4, 4)); /* it dropped */
+    CHECK(thalovant_resend_words_lost(true, 5, 4));  /* and is back already */
+    CHECK(thalovant_resend_words_lost(true, 0, UINT32_MAX));
+
     /* An unknown kind is treated as an ask. */
     thalovant_resend_init(&r, 0);
     CHECK(!thalovant_resend_hold(&r, (thalovant_resend_kind)99, true, true, 1, 0));

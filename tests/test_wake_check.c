@@ -32,6 +32,7 @@ static void announcements(void)
     CHECK_STR_EQ(v.word, "thalovant");
     CHECK_INT_EQ(v.max_ms, 4000);
     CHECK(v.mulaw && v.adpcm && v.after_check);
+    CHECK_STR_EQ(v.model, "x");
     CHECK(thalovant_wake_verifier_confirms(&v, "thalovant"));
     CHECK(thalovant_wake_verifier_confirms(&v, "Hey Thalovant"));
     CHECK(!thalovant_wake_verifier_confirms(&v, "Okay Nabu"));
@@ -41,6 +42,15 @@ static void announcements(void)
     /* An older hub lists no codec and no after_check. */
     CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\"}", &v), THALOVANT_OK);
     CHECK(!v.mulaw && !v.adpcm && !v.after_check && v.max_ms == 0);
+    CHECK_STR_EQ(v.model, "");
+    /* A model's name that is no string, or does not fit, is no name: a rule is
+     * never applied on the first 31 letters of another model's. */
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"model\":7}", &v), THALOVANT_OK);
+    CHECK_STR_EQ(v.model, "");
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"model\":\"abcdefghijklmnopqrstuvwxyz012345\"}", &v), THALOVANT_OK);
+    CHECK_STR_EQ(v.model, "");
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"model\":\"abcdefghijklmnopqrstuvwxyz01234\"}", &v), THALOVANT_OK);
+    CHECK_STR_EQ(v.model, "abcdefghijklmnopqrstuvwxyz01234");
     /* Codecs this library does not know are ignored; so are non-strings. */
     CHECK_INT_EQ(verifier("{\"version\":2,\"word\":\"zo\\u00e9\",\"codecs\":[\"opus\",7,{\"a\":[1]},\"adpcm\"]}", &v), THALOVANT_OK);
     CHECK(v.adpcm && !v.mulaw);
@@ -101,7 +111,9 @@ static void verdicts(void)
     CHECK(!v.has_id);
     CHECK_INT_EQ(verdict("{\"confirmed\":true}", &v), THALOVANT_OK);
     CHECK(!v.has_id);
+    /* No usable answer, yet the id says which check it was for. */
     CHECK_INT_EQ(verdict("{\"id\":\"7\"}", &v), THALOVANT_ERR_INVALID);
+    CHECK(v.has_id && v.id == 7);
     CHECK_INT_EQ(verdict("{\"id\":\"7\",\"confirmed\":1}", &v), THALOVANT_ERR_INVALID);
     CHECK_INT_EQ(verdict("{\"id\":\"7\",\"confirmed\":\"true\"}", &v), THALOVANT_ERR_INVALID);
 }
@@ -184,6 +196,81 @@ static void headers(void)
     CHECK_INT_EQ(thalovant_wake_check_header(&both, 7, "fr-FR", THALOVANT_AUDIO_PCM16, out, 8, &len), THALOVANT_ERR_NOMEM);
 }
 
+/* The finer score and the hub's own times. */
+static void numbers(void)
+{
+    static const struct {
+        const char *text;
+        long millionths;
+    } scores[] = {
+        {"0.987", 987000},    {"0.2996", 299600},  {"0.3", 300000}, {"0", 0},          {"0.0", 0},
+        {"1", 1000000},       {"1.0", 1000000},    {"0.0000004", 0}, {"0.0000005", 1},  {"0.9999996", 1000000},
+        {"0.12345649", 123456}, {"5e-05", 50},     {"5E-7", 1},      {"9e-08", 0},      {"1e-400", 0},
+        {"98.7e-2", 987000},  {"0.0987e+1", 987000}, {"0e999", 0},   {"1.000001", -1},  {"1.0000004", 1000000},
+        {"2", -1},            {"1e3", -1},         {"1e99999999999999999999", -1},      {"-0.5", -1},
+        {"true", -1},         {"null", -1},        {"\"0.9\"", -1},  {"[0.9]", -1},
+    };
+    static const struct {
+        const char *text;
+        int ms;
+    } times[] = {
+        {"52", 52},  {"0", 0},  {"51.5", 52}, {"51.49", 51}, {"0.4", 0},  {"1.2e2", 120}, {"900000", 900000},
+        {"900001", -1}, {"1e30", -1}, {"-3", -1}, {"\"9\"", -1}, {"null", -1}, {"{}", -1},
+    };
+    thalovant_wake_verdict v;
+    char data[160];
+    size_t i;
+    for (i = 0; i < sizeof(scores) / sizeof(scores[0]); i++) {
+        sprintf(data, "{\"id\":\"1\",\"confirmed\":false,\"score\":%s}", scores[i].text);
+        CHECK_INT_EQ(verdict(data, &v), THALOVANT_OK);
+        CHECK_INT_EQ(v.score_millionths, scores[i].millionths);
+        CHECK(v.hub_ms == -1 && v.score_ms == -1);
+    }
+    for (i = 0; i < sizeof(times) / sizeof(times[0]); i++) {
+        sprintf(data, "{\"id\":\"1\",\"confirmed\":true,\"score_ms\":%s,\"ms\":7}", times[i].text);
+        CHECK_INT_EQ(verdict(data, &v), THALOVANT_OK);
+        CHECK_INT_EQ(v.score_ms, times[i].ms);
+        CHECK_INT_EQ(v.hub_ms, 7);
+        CHECK_INT_EQ(v.score_millionths, -1);
+    }
+    /* Every score of four decimals, exactly, and in step with the thousandths. */
+    for (i = 0; i <= 10000; i++) {
+        sprintf(data, "{\"id\":\"1\",\"confirmed\":false,\"score\":%d.%04d}", (int)(i / 10000), (int)(i % 10000));
+        if (verdict(data, &v) != THALOVANT_OK || v.score_millionths != (int32_t)i * 100 ||
+            v.score_permille != (int)(i + 5) / 10)
+            break;
+    }
+    CHECK_INT_EQ(i, 10001);
+    CHECK_INT_EQ(verdict("{\"id\":\"1\"}", &v), THALOVANT_ERR_INVALID);
+    CHECK(v.score_millionths == -1 && v.hub_ms == -1 && v.score_ms == -1);
+}
+
+/* A question sent while its verdict is awaited. */
+static void questions(void)
+{
+    thalovant_wake_verifier v, plain;
+    uint8_t out[300], by_hand[300];
+    char metadata[256];
+    size_t len = 0, expected = 0;
+    static const char text[] = "{\"lang\":\"fr-CA\",\"sample_rate\":16000,\"sample_width\":2,\"after_check\":\"4294967295\"}";
+    thalovant_wire_binary_payload parsed;
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"after_check\":true}", &v), THALOVANT_OK);
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"after_check\":\"yes\"}", &plain), THALOVANT_OK);
+    CHECK_INT_EQ(thalovant_wake_question_header(&v, UINT32_MAX, "fr-CA", out, sizeof(out), &len), THALOVANT_OK);
+    CHECK_INT_EQ(thalovant_wire_binary_payload_parse(out, len, metadata, sizeof(metadata), &parsed), THALOVANT_OK);
+    CHECK_INT_EQ(parsed.bin_type, THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE);
+    CHECK_STR_EQ(metadata, text);
+    CHECK_INT_EQ(thalovant_wire_binary_payload_header(text, sizeof(text) - 1, THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE,
+                                                      by_hand, sizeof(by_hand), &expected), THALOVANT_OK);
+    CHECK(len == expected && memcmp(out, by_hand, len) == 0);
+    /* A hub that did not say it takes one would answer it whatever its verdict. */
+    CHECK_INT_EQ(thalovant_wake_question_header(&plain, 7, "fr-CA", out, sizeof(out), &len), THALOVANT_ERR_UNSUPPORTED);
+    CHECK_INT_EQ(thalovant_wake_question_header(NULL, 7, "fr-CA", out, sizeof(out), &len), THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(thalovant_wake_question_header(&v, 7, "fr\"", out, sizeof(out), &len), THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(thalovant_wake_question_header(&v, 7, NULL, out, sizeof(out), &len), THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(thalovant_wake_question_header(&v, 7, "fr-CA", out, 20, &len), THALOVANT_ERR_NOMEM);
+}
+
 static void waits(void)
 {
     thalovant_wake_wait w;
@@ -237,6 +324,8 @@ void tlv_test_wake_check(void)
 {
     announcements();
     verdicts();
+    numbers();
     headers();
+    questions();
     waits();
 }
