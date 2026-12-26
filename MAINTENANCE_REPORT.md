@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-26: Python reference `ebc9e9832711` replaces `526244e701c4`, no change here
+
+Changed: `contracts/sdk-parity.json`. The reviews of thalovant-python-sdk #139 changed its session code before the release, so `526244e701c4` never shipped and its line is replaced. The changes are about a kept session (a sleep while connecting, the wait for an old link to close, a failed reply during a question). This library keeps no session: the caller owns the socket and the loop, so there is still nothing to port.
+
+Verification: `python3 scripts/check-sdk-parity.py --workspace .. --consumer thalovant-embedded-c`, run in the Python branch at 43f1f4c with the SDK checkouts beside it.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: replaced the digest, ran the check, wrote this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-26: Python reference `526244e701c4` recorded, no change here
 
 Changed: `contracts/sdk-parity.json`. The reference's sessions now replace their link after a sleep or a change of network (thalovant-python-sdk `docs/follow-the-computer-porting.md`). This library keeps no session: the caller owns the socket and the loop, so there is nothing to port.
