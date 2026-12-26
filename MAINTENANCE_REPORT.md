@@ -1,5 +1,13 @@
 # Maintenance Report
 
+## 2026-12-26: Python reference `526244e701c4` recorded, no change here
+
+Changed: `contracts/sdk-parity.json`. The reference's sessions now replace their link after a sleep or a change of network (thalovant-python-sdk `docs/follow-the-computer-porting.md`). This library keeps no session: the caller owns the socket and the loop, so there is nothing to port.
+
+Verification: the parity check against the Python branch.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: compared the rule with this repository, the record and this entry. Oversight: task set by the owner; CI; no line-by-line human review.
+
 ## 2026-12-25: 0.12.4, a blank port of any length
 
 Changed: `src/json.c` (`skip_leading_space`, used by `thalovant_json_as_int`), `tests/test_identity.c`, `CHANGELOG.md`, `QUICK_FACTS.md`, the version files. Why: the automated review of #59 pointed out that a string port of 32 spaces was refused, though 0.12.3 says a blank port hides no other.
