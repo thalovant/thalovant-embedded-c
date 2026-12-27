@@ -59,8 +59,9 @@ after the first frames have gone out.
 
 **Fix.** After an XX handshake, wait for the hub's verdict before reporting anything as sent or showing "connected". The
 rule is in [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance), and `thalovant/key_verdict.h` keeps
-the verdict. While `thalovant_key_refused_after()` says true, ask for the device to be paired again, and retry a minute
-apart so that the message goes away once it is.
+the verdict. When `thalovant_key_refused_after()` says true, ask for the device to be paired again, and retry a minute
+apart. Take the message away when a connection is accepted, not when the function says false: a connection lost before
+the hub's verdict says false too.
 
 ## The device joins the far access point, and stays there
 

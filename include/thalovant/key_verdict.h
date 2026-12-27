@@ -99,9 +99,11 @@ typedef struct {
 } thalovant_key_refusals;
 
 /*
- * A connection ended with `v`. True while the hub refuses this device: say
+ * A connection ended with `v`. True when the hub refuses this device: say
  * that it must be paired again, and keep trying slowly (a minute apart at
  * most), because pairing again, or a hub that forgot its old key, ends it.
+ * Stop saying it when a connection is ACCEPTED, not when this says false: a
+ * connection lost before the verdict says false too.
  *
  * REFUSED counts at once. UNSAID counts the second time in a row: one alone
  * can be a hub or a proxy that was stopping. LATER changes nothing: a device

@@ -155,7 +155,15 @@ case LWS_CALLBACK_WS_PEER_INITIATED_CLOSE: {
 `on_close()` and the rest of the rule (what proves acceptance, the 750 ms, which
 codes are a refusal; `thalovant/key_verdict.h`) are in
 [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance). This
-legacy v2 handshake has no KK, so that signal never comes here.
+legacy v2 handshake has no KK, so that signal never comes here, and no
+`thalovant_noise` to pass to `on_handshake_done()`: where the code above sets
+`handshake_complete`, start the wait yourself, then call `on_hub_frame()` and
+`on_tick()` as there.
+
+```c
+handshake_ended_ms = now_ms();
+keep(THALOVANT_KEY_WAITING); /* the hello went: the hub is judging */
+```
 
 ## 5. Lifecycle notes
 

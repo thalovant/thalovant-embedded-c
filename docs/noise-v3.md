@@ -177,30 +177,42 @@ static uint32_t handshake_ended_ms;
 /* One for the device, kept across dials. */
 static thalovant_key_refusals refusals;
 
+/* Keep a verdict. The hub took the key: the message, if it shows, goes away. */
+static void keep(thalovant_key_verdict v)
+{
+    if (v == THALOVANT_KEY_ACCEPTED && verdict != THALOVANT_KEY_ACCEPTED) hide_pair_me_again();
+    verdict = v;
+}
+
 /* After the last handshake message: written by you (XX) or read by you (KK). */
 static void on_handshake_done(const thalovant_noise *noise, uint32_t now_ms)
 {
     handshake_ended_ms = now_ms;
-    verdict = thalovant_key_after_handshake(noise->pattern);
+    keep(thalovant_key_after_handshake(noise->pattern));
 }
 
 /* After thalovant_noise_decrypt() returned THALOVANT_OK. */
-static void on_hub_frame(void) { verdict = thalovant_key_on_frame(verdict); }
+static void on_hub_frame(void) { keep(thalovant_key_on_frame(verdict)); }
 
 /* Every loop turn, AFTER reading everything the socket holds. */
 static void on_tick(uint32_t now_ms)
 {
-    verdict = thalovant_key_on_quiet(verdict, now_ms - handshake_ended_ms);
+    keep(thalovant_key_on_quiet(verdict, now_ms - handshake_ended_ms));
 }
 
 /* The connection ended. `code` is 1005 for a close frame without a status and
  * 1006 when there was no close frame. */
 static void on_close(int code, const char *reason, size_t reason_len)
 {
-    verdict = thalovant_key_on_close(verdict, code, reason, reason_len);
+    keep(thalovant_key_on_close(verdict, code, reason, reason_len));
     if (thalovant_key_refused_after(&refusals, verdict)) show_pair_me_again();
 }
 ```
+
+Show the message when `thalovant_key_refused_after()` says true, and take it
+away when a connection is accepted, not when the function says false: a
+connection lost before the hub's verdict says false too, and proves nothing
+about the key.
 
 After writing a frame, report it as sent only once `verdict` is
 `THALOVANT_KEY_ACCEPTED`. Every other verdict of a connection that has ended is
