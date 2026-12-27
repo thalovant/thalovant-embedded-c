@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 - 2026-12-27
+
+Whether the hub took the device's key, as functions instead of a sample to copy, and a correction to the guide. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.
+
+- **The hub's verdict on the device's key** (`thalovant/key_verdict.h`). `thalovant_key_after_handshake()`, `_on_frame()`, `_on_quiet()` and `_on_close()` keep one connection's verdict; `thalovant_key_refused_after()` says, over several connections, when to ask for the device to be paired again; `thalovant_close_code()` reads a WebSocket close frame.
+- **Corrected: "too many failed handshakes" is not a refused key** (`docs/noise-v3.md`). The hub closes with 1008 for it too, and the guide and its sample called every 1008 a refusal. The right device gets it when another one failed on the same connection, or from the same address, within the last minute. A device that copied the sample may have asked to be paired again for nothing.
+- **Corrected: 1000 and no status are an older hub's refusal.** The guide listed them beside 1008. Hubs today name every refusal with 1008. The new functions still take the two for a refusal, the second time in a row.
+- The guide now says to go by the close code and not by its text, except for "too many failed handshakes", and to go on trying slowly after a refusal.
+
 ## 0.13.0 - 2026-12-26
 
 The rest of the wake check, so that a device needs no JSON code of its own for it. Additions, and one stricter check (a NUL inside the hub's word): no function signature, constant or wire byte that was here changed. `thalovant_wake_verifier` and `thalovant_wake_verdict` have new fields at their end, so rebuild what includes them.
