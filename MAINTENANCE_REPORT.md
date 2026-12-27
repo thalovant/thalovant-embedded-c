@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-27: 0.16.0, reading a transcript
+
+Why: `docs/noise-v3.md` explained how to send audio to be transcribed, and each device then wrote its own reader for the answer.
+
+Changed: `include/thalovant/transcript.h`, `src/transcript.c` and `tests/test_transcript.c` (new), `src/bus_message.c` and `src/bus_message.h` (new, internal: a bus message's type and data without tokens), the fuzz target and a corpus file, `docs/noise-v3.md`, `docs/esp32-voice.md`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `CHANGELOG.md`, the version files.
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 22323 checks, 0 failures each, plus 3 in the topics overflow binary; the same with `-fsanitize=address,undefined`; `make fuzz` for 60 s. No file bound in `contracts/sdk-parity.json` changed: `include/thalovant/thalovant.h` is one, so the new header is not in it. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: design, implementation, tests and these notes. Oversight: task set by the owner; no person reviewed the code.
+
 ## 2026-12-27: 0.15.0, the volume by voice
 
 Why: every device with a speaker has to answer the same volume messages, and the library had nothing for them.

@@ -353,6 +353,15 @@ so the transcript can be shown or corrected before a skill runs. The hub may
 also refuse the clip with `hive.policy.denied` (`denied_type` `binary`) when
 the connection may not send binary audio.
 
+`thalovant_transcript_parse()` (`thalovant/transcript.h`) reads the answer: the
+best transcription into your buffer, `""` when nothing was heard. It needs no
+token pool. Two members some hubs add are read when they are there:
+`"complete": true` (the words are a whole request, so a device that is still
+waiting for the person to go on may stop) and `"hub_ms": {"stt": 120}` (how long
+the hub took). The answer does not say which clip it is for: they come back in
+the order the clips were sent, so a device that sends a second one before the
+first is answered must count.
+
 Do not use `thalovant_wire_encode_binary` for these messages: it frames JSON
 message types and writes no payload-type field (see `AUDIT.md`).
 

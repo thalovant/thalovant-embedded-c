@@ -43,7 +43,7 @@ With `include/thalovant/volume.h`: `thalovant_volume_parse()` reads the hub's `m
 Canonicalize the HELLO payload and the offer payload with `thalovant_json_canonicalize()`, then append the protocol name. The function needs a token pool and an output buffer from you and keeps no state. A float, `-0` or a duplicate key is refused rather than rewritten; close the connection. See step 3 of [docs/noise-v3.md](docs/noise-v3.md#handshake-and-canonical-prologue).
 
 **How does a push-to-talk device send speech to the hub?**
-Write the header with `thalovant_wire_binary_payload_header()` (type `THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE`, metadata like `{"lang":"fr-fr","sample_rate":16000,"sample_width":2}`), put the 16 kHz 16-bit PCM right after it, and send it as one binary Noise message, or as 65000-byte chunks with markers 3, 4, 5. The hub answers `recognizer_loop:transcribe.response`. See [Binary messages](docs/noise-v3.md#binary-messages-audio-to-the-hub).
+Write the header with `thalovant_wire_binary_payload_header()` (type `THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE`, metadata like `{"lang":"fr-fr","sample_rate":16000,"sample_width":2}`), put the 16 kHz 16-bit PCM right after it, and send it as one binary Noise message, or as 65000-byte chunks with markers 3, 4, 5. The hub answers `recognizer_loop:transcribe.response`, which `thalovant_transcript_parse()` (`include/thalovant/transcript.h`) reads. See [Binary messages](docs/noise-v3.md#binary-messages-audio-to-the-hub).
 
 **Can I send audio with `thalovant_wire_encode_binary()`?**
 No. It frames JSON message types and has no payload-type field, so the hub refuses a `bin` frame from it. Use `thalovant_wire_binary_payload_header()`. `AUDIT.md` has the details.

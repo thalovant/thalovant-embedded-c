@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.0 - 2026-12-27
+
+The library could send audio to be transcribed and not read the answer. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.
+
+- **What the hub heard** (`thalovant/transcript.h`). `thalovant_transcript_parse()` reads a `recognizer_loop:transcribe.response` frame: the best transcription into the caller's buffer, `""` when nothing was heard, with no token pool. Words that do not fit are cut after a whole character and marked, instead of refused.
+- It also reads two members some hubs add: `complete` (the words are a whole request) and `hub_ms.stt` (how long the hub took).
+
 ## 0.15.0 - 2026-12-27
 
 The volume by voice. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.

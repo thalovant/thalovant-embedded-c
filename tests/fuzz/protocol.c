@@ -6,6 +6,7 @@
 #include "thalovant/key_verdict.h"
 #include "thalovant/thalovant.h"
 #include "thalovant/volume.h"
+#include "thalovant/transcript.h"
 
 static bool keep_walking(const thalovant_hub_fallback *fallback, void *user)
 {
@@ -125,6 +126,18 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     assert((asked == THALOVANT_OK) == (volume.kind != THALOVANT_VOLUME_NONE));
     assert(volume.percent >= -1 && volume.percent <= 100);
     (void)thalovant_volume_answer((int)cap, size > 1 && (data[1] & 1) != 0, text, size > 2 ? data[2] : 0);
+    /* What the hub heard: within the buffer, and a cut one is the start of the whole. */
+    thalovant_transcript heard;
+    char whole[1024];
+    if (cap > 0) {
+        int read = thalovant_transcript_parse(json, size, text, cap, &heard);
+        assert(memchr(text, 0, cap) != NULL && heard.stt_ms >= -1);
+        assert(read == THALOVANT_OK || text[0] == '\0');
+        if (read == THALOVANT_OK && thalovant_transcript_parse(json, size, whole, sizeof(whole), NULL) == THALOVANT_OK) {
+            assert(strncmp(text, whole, strlen(text)) == 0);
+            assert(heard.cut || strcmp(text, whole) == 0);
+        }
+    }
     (void)thalovant_hex_decode(json, size, bytes, cap);
     (void)thalovant_base64_decode(json, size, bytes, cap);
 
