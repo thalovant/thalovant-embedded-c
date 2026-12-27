@@ -21,6 +21,7 @@ void tlv_test_request_helpers(void);
 void tlv_test_resend(void);
 void tlv_test_wake_check(void);
 void tlv_test_audio_codec(void);
+void tlv_test_key_verdict(void);
 
 int main(void)
 {
@@ -42,6 +43,7 @@ int main(void)
     tlv_test_resend();
     tlv_test_wake_check();
     tlv_test_audio_codec();
+    tlv_test_key_verdict();
     printf("%d checks, %d failures\n", tlv_test_checks, tlv_test_failures);
     return tlv_test_failures == 0 ? 0 : 1;
 }

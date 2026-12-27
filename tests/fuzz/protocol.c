@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "thalovant/key_verdict.h"
 #include "thalovant/thalovant.h"
 
 static bool keep_walking(const thalovant_hub_fallback *fallback, void *user)
@@ -109,6 +110,14 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     assert(verdict.score_permille >= -1 && verdict.score_permille <= 1000 &&
            verdict.score_millionths >= -1 && verdict.score_millionths <= 1000000 &&
            verdict.hub_ms >= -1 && verdict.score_ms >= -1);
+    /* A close frame of any bytes: its reason stays inside it, and a verdict that is in stays. */
+    const char *reason;
+    size_t reason_len;
+    int code = thalovant_close_code(data, size, &reason, &reason_len);
+    assert(reason_len == (size > 2 ? size - 2 : 0) && (reason == NULL) == (reason_len == 0));
+    thalovant_key_verdict closed = thalovant_key_on_close(THALOVANT_KEY_WAITING, code, reason, reason_len);
+    assert(closed != THALOVANT_KEY_WAITING && closed != THALOVANT_KEY_ACCEPTED &&
+           thalovant_key_on_close(closed, 1008, NULL, 0) == closed);
     (void)thalovant_hex_decode(json, size, bytes, cap);
     (void)thalovant_base64_decode(json, size, bytes, cap);
 

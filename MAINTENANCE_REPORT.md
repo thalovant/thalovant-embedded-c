@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-26: 0.14.0, the hub's verdict on the device's key
+
+Why: the guide showed a sample state machine for this, each device copied it, and the sample was wrong in one case.
+
+Changed: `include/thalovant/key_verdict.h`, `src/key_verdict.c` and `tests/test_key_verdict.c` (new), the fuzz target, `docs/noise-v3.md` (the close codes, the sample now calls the library), `docs/linux-websocket.md`, `docs/esp32-voice.md`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md` (what the hub's code does with each close code), `CHANGELOG.md`, the version files.
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 21418 checks, 0 failures each, plus 3 in the topics overflow binary; the same with `-fsanitize=address,undefined`; `make fuzz` for 60 s. No file bound in `contracts/sdk-parity.json` changed: `include/thalovant/thalovant.h` is one, so the new header is not in it. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: read the hub's code, design, implementation, tests and these notes. Oversight: task set by the owner; no person reviewed the code.
+
 ## 2026-12-26: 0.13.0, the rest of the wake check
 
 Why: a device that uses the wake check still had to read parts of the hub's two messages itself: the model's name, the exact score, the hub's times, and the header of a question sent before its verdict.

@@ -22,7 +22,7 @@ thalovant_crypto_runtime_key(identity.crypto_key, key);
 /* WSS endpoint: from the identity's data-plane endpoints, or
  * default_master when it is already a ws(s):// URL. */
 char authorization[256];
-thalovant_wire_authorization("ThalovantEmbeddedC/0.13.0", identity.access_key,
+thalovant_wire_authorization("ThalovantEmbeddedC/0.14.0", identity.access_key,
                              authorization, sizeof(authorization));
 
 char url[512];
@@ -144,15 +144,16 @@ close code where libwebsockets hands it over:
 ```c
 case LWS_CALLBACK_WS_PEER_INITIATED_CLOSE: {
     /* The code is optional: a close frame without one is 1005. */
-    const uint8_t *close_frame = in;
-    int code = len >= 2 ? (close_frame[0] << 8 | close_frame[1]) : 1005;
-    on_close(code);
+    const char *reason;
+    size_t reason_len;
+    int code = thalovant_close_code(in, len, &reason, &reason_len);
+    on_close(code, reason, reason_len);
     break;
 }
 ```
 
 `on_close()` and the rest of the rule (what proves acceptance, the 750 ms, which
-codes are a refusal) are in
+codes are a refusal; `thalovant/key_verdict.h`) are in
 [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance). This
 legacy v2 handshake has no KK, so that signal never comes here.
 

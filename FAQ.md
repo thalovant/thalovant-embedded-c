@@ -3,6 +3,9 @@
 **My device says "sent", but the hub never got the event. Why?**
 Most likely the hub refused the device's key. After an XX handshake it does that by closing the connection, and the close can arrive after your first frames have gone out. Neither `state.ready` nor a write that returned means the hub accepted you. Wait for a KK handshake, a frame from the hub that decrypts, or, on WSS only, a connection still open 750 ms after the handshake once you have read what is on the socket. MQTT shows no close from the hub, so there the timer proves nothing. A close with 1000, 1008 or no status (1005) before that is a refusal: pair the device again. See [docs/noise-v3.md](docs/noise-v3.md#the-last-message-you-write-is-not-acceptance).
 
+**The hub closed the connection. Is my device's key refused?**
+Pass the close to `thalovant_key_on_close()` (`include/thalovant/key_verdict.h`). 1008 before any frame has decrypted is a refusal, unless the reason starts "too many failed handshakes", which says nothing about your key: wait a minute. Hubs today do not refuse with 1000 or no status (1005); older ones did, so `thalovant_key_refused_after()` counts those the second time in a row. Anything else is a lost connection.
+
 **The link dropped while my device was sending a question. May I send it again?**
 Ask `thalovant_resend_hold()` (`include/thalovant/resend.h`). Yes, once and within 6 s, if no byte of it was handed to the socket, or if it is audio sent only to be transcribed. No if any byte of an ask may have left: the hub would run it twice.
 

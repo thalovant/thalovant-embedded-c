@@ -58,8 +58,9 @@ It can only do that after the last handshake message, which the device writes, s
 after the first frames have gone out.
 
 **Fix.** After an XX handshake, wait for the hub's verdict before reporting anything as sent or showing "connected". The
-rule and a small state machine are in [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance). When the
-key is refused, stop retrying and ask for the device to be paired again.
+rule is in [noise-v3.md](noise-v3.md#the-last-message-you-write-is-not-acceptance), and `thalovant/key_verdict.h` keeps
+the verdict. While `thalovant_key_refused_after()` says true, ask for the device to be paired again, and retry a minute
+apart so that the message goes away once it is.
 
 ## The device joins the far access point, and stays there
 
@@ -102,6 +103,7 @@ piece, and its pong, is the better moment to call it.
 ## See also
 
 - [noise-v3.md](noise-v3.md): the session, the handshake and sending audio.
+- `include/thalovant/key_verdict.h`: whether the hub took the device's key, and when to say that it did not.
 - `include/thalovant/resend.h`: when a question may be resent.
 - `include/thalovant/json.h`: `thalovant_json_mentions()`, to parse only the frames that matter.
 - `include/thalovant/wake_check.h`: having the hub confirm the wake word, and how long to wait for it.

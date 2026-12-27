@@ -132,7 +132,9 @@ within 750 ms after it, reads like this:
 
 | Close code | What it means |
 | ---------- | ------------- |
-| 1000, 1008, or no status (your API may say 1005) | refused. After a finished XX handshake: the hub has another key pinned for this client, so pair the device again or give it back its key. During the handshake: the hub did not accept the credentials; a KK attempt is followed by one XX attempt, as described above |
+| 1008 | refused. After a finished XX handshake: the hub has another key pinned for this client, so pair the device again or give it back its key. During the handshake: the hub did not accept the credentials; a KK attempt is followed by one XX attempt, as described above |
+| 1008 with a reason that starts "too many failed handshakes" | not about this key. Too many tries failed on this connection or from this address within a minute, perhaps another device's. Wait a minute and try again |
+| 1000, or no status (your API may say 1005) | refused, by an older hub. Hubs today name every refusal with 1008, and do not refuse with these two. One alone can be something in between that was stopping, so tell the person after the second in a row |
 | anything else, or no close frame at all (1006) | a lost connection, not a refusal. Reconnect |
 
 What to watch for:
@@ -147,8 +149,14 @@ What to watch for:
   The hub may have taken the first copy. The one exception is audio sent only to
   be transcribed: `thalovant_resend_hold()` (`thalovant/resend.h`) says whether
   it may go once more. An ask of which any byte may have left never does.
+- **Go by the code, not by the reason.** Except for "too many failed
+  handshakes", the text is no guide: a device whose key is refused often reads
+  "invalid message", because the hub dropped the session and then could not read
+  the frame the device had sent behind its last handshake message. Do not log
+  the text either: it can name the access key.
 - **A refused key stays refused.** After a finished XX handshake, retrying does
-  not help: tell the person to pair the device again. A refusal during the
+  not help: tell the person to pair the device again. Go on trying slowly, a
+  minute apart, so that the message goes away once they have. A refusal during the
   handshake can also be a connection created a moment ago that its hub has not
   admitted yet, so retry that one slowly, for a few minutes, before giving up.
 - **A health check has the same hole.** Do not show "connected" before the
@@ -158,47 +166,45 @@ The wait costs up to 750 ms, once, on the first send of a connection opened with
 XX when the hub stays silent. It proves that the hub kept the connection, not
 that it acted on the event. A refusal later than 750 ms is not seen.
 
-One way to keep the verdict, with a millisecond clock of your own:
+`thalovant/key_verdict.h` keeps the verdict; the clock and the socket are yours:
 
 ```c
-typedef enum { LINK_WAITING, LINK_ACCEPTED, LINK_REFUSED, LINK_LOST } link_verdict;
-/* One of each per connection. On every dial: LINK_WAITING and false. */
-static link_verdict verdict;
-static bool handshake_done;
+#include "thalovant/key_verdict.h"
+
+/* One of each per connection. On every dial: THALOVANT_KEY_NONE. */
+static thalovant_key_verdict verdict;
 static uint32_t handshake_ended_ms;
+/* One for the device, kept across dials. */
+static thalovant_key_refusals refusals;
 
 /* After the last handshake message: written by you (XX) or read by you (KK). */
 static void on_handshake_done(const thalovant_noise *noise, uint32_t now_ms)
 {
-    handshake_done = true;
     handshake_ended_ms = now_ms;
-    verdict = noise->pattern == THALOVANT_NOISE_KK ? LINK_ACCEPTED : LINK_WAITING;
+    verdict = thalovant_key_after_handshake(noise->pattern);
 }
 
 /* After thalovant_noise_decrypt() returned THALOVANT_OK. */
-static void on_hub_frame(void)
-{
-    if (verdict == LINK_WAITING) verdict = LINK_ACCEPTED;
-}
-
-/* The socket closed. `code` is 1005 for a close frame without a status and
- * 1006 when there was no close frame. */
-static void on_close(int code)
-{
-    if (verdict != LINK_WAITING) return; /* accepted before: an ordinary drop */
-    verdict = (code == 1000 || code == 1005 || code == 1008) ? LINK_REFUSED : LINK_LOST;
-}
+static void on_hub_frame(void) { verdict = thalovant_key_on_frame(verdict); }
 
 /* Every loop turn, AFTER reading everything the socket holds. */
 static void on_tick(uint32_t now_ms)
 {
-    if (verdict == LINK_WAITING && handshake_done && now_ms - handshake_ended_ms >= 750u)
-        verdict = LINK_ACCEPTED;
+    verdict = thalovant_key_on_quiet(verdict, now_ms - handshake_ended_ms);
+}
+
+/* The connection ended. `code` is 1005 for a close frame without a status and
+ * 1006 when there was no close frame. */
+static void on_close(int code, const char *reason, size_t reason_len)
+{
+    verdict = thalovant_key_on_close(verdict, code, reason, reason_len);
+    if (thalovant_key_refused_after(&refusals, verdict)) show_pair_me_again();
 }
 ```
 
 After writing a frame, report it as sent only once `verdict` is
-`LINK_ACCEPTED`. `LINK_REFUSED` and `LINK_LOST` are a failed send.
+`THALOVANT_KEY_ACCEPTED`. Every other verdict of a connection that has ended is
+a failed send.
 
 This works for WSS. MQTT has no close from the hub to read, so an MQTT device
 knows the hub accepted it only after KK or after the first frame that decrypts.

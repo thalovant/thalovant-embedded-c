@@ -2,6 +2,12 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.14.0 the hub's verdict on the device's key (2026-12-26)
+
+- **Which side was wrong about 1000 and 1005.** Read in hivemind-core 5.3.10a1 and 5.3.17a1 and hivemind-websocket-protocol 1.0.6a1 and 1.0.8a1: every refusal is closed with 1008 (`_abort_noise_handshake()`, `_reject()`, and `open()` for the authorization, the access key and the password). A close without a code is left only where a write to the client failed, and 1000 only as the default of `do_disconnect()`, called once the client is already gone. Older hubs closed without a code (thalovant-python-sdk `_hive.py`, `REFUSAL_CLOSE_CODES`). So the guide was right for old hubs and out of date for these, and wrong about "too many failed handshakes", which `handle_noise_handshake_message()` of 5.3.17a1 also closes with 1008 (5.3.10a1 has no such limit).
+- **The other SDKs count one 1000 or 1005 as a refusal** (the Python reference's `link-keeping-vectors.json`); `thalovant_key_refused_after()` (`src/key_verdict.c`) waits for the second in a row. One connection's verdict is the same: closed by the hub, not accepted.
+- **Verified on the host only.** `make test` with gcc and clang: 21418 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer. Not run on a device or against a live hub from this repository.
+
 ## 0.13.0 the rest of the wake check (2026-12-26)
 
 - **Verified on the host only.** `make test` with gcc and clang: 20072 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer now runs both wake parsers and both headers (`tests/fuzz/protocol.c`), 1.5 million inputs without a finding. Not run on a device or against a live hub from this repository.
