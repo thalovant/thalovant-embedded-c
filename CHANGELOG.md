@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.14.0 - 2026-12-26
+## 0.14.0 - 2026-12-27
 
 Whether the hub took the device's key, as functions instead of a sample to copy, and a correction to the guide. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.
 

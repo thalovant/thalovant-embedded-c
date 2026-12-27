@@ -1,6 +1,6 @@
 # Maintenance Report
 
-## 2026-12-26: 0.14.0, the hub's verdict on the device's key
+## 2026-12-27: 0.14.0, the hub's verdict on the device's key
 
 Why: the guide showed a sample state machine for this, each device copied it, and the sample was wrong in one case.
 
