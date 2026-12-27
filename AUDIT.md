@@ -2,6 +2,12 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.15.0 the volume by voice (2026-12-27)
+
+- **Verified on the host only.** `make test` with gcc and clang: 22083 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer runs the reader and its answer. Not run on a device or against a live hub from this repository.
+- **The messages in `tests/test_volume.c` are written by hand**, not captured from a hub.
+- **The number reader moved** from `src/wake_check.c` (`decimal_of()`) to `src/decimal.c` (`tlv_decimal()`), unchanged, so that both use one. `tests/test_wake_check.c` still covers it.
+
 ## 0.14.0 the hub's verdict on the device's key (2026-12-27)
 
 - **Which side was wrong about 1000 and 1005.** Read in hivemind-core 5.3.10a1 and 5.3.17a1 and hivemind-websocket-protocol 1.0.6a1 and 1.0.8a1: every refusal is closed with 1008 (`_abort_noise_handshake()`, `_reject()`, and `open()` for the authorization, the access key and the password). A close without a code is left only where a write to the client failed, and 1000 only as the default of `do_disconnect()`, called once the client is already gone. Older hubs closed without a code (thalovant-python-sdk `_hive.py`, `REFUSAL_CLOSE_CODES`). So the guide was right for old hubs and out of date for these, and wrong about "too many failed handshakes", which `handle_noise_handshake_message()` of 5.3.17a1 also closes with 1008 (5.3.10a1 has no such limit).
@@ -12,7 +18,7 @@ Known issues, technical debt and their status, from test runs and code reading. 
 
 - **Verified on the host only.** `make test` with gcc and clang: 20072 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer now runs both wake parsers and both headers (`tests/fuzz/protocol.c`), 1.5 million inputs without a finding. Not run on a device or against a live hub from this repository.
 - **`thalovant_wake_question_header()` has no capture from the hub's own encoder** (`questions()` in `tests/test_wake_check.c`). It is compared with the header `thalovant_wire_binary_payload_header()` writes for the metadata text, and that function is tested against captured frames.
-- **Two readers of one score** (`permille_of()` and `decimal_of()` in `src/wake_check.c`). The first gives -1 for an exponent, the second reads it. Kept apart so that `score_permille` answers exactly as it did.
+- **Two readers of one score** (`permille_of()` in `src/wake_check.c` and `tlv_decimal()` in `src/decimal.c`). The first gives -1 for an exponent, the second reads it. Kept apart so that `score_permille` answers exactly as it did.
 
 ## 0.12.0 voice device helpers (2026-12-17)
 

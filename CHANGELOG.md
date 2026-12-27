@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.0 - 2026-12-27
+
+The volume by voice. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.
+
+- **What the hub asks of the device's volume** (`thalovant/volume.h`). `thalovant_volume_parse()` reads OVOS's `mycroft.volume.*` messages (the level, a new one, louder, softer, mute, unmute, toggle) without a token pool, and turns the fraction they carry into whole percent.
+- **The answer to "what is the volume?"**: `thalovant_volume_answer()` writes its data without floating-point printing.
+
 ## 0.14.0 - 2026-12-27
 
 Whether the hub took the device's key, as functions instead of a sample to copy, and a correction to the guide. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.
