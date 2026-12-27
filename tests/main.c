@@ -23,6 +23,7 @@ void tlv_test_wake_check(void);
 void tlv_test_audio_codec(void);
 void tlv_test_key_verdict(void);
 void tlv_test_volume(void);
+void tlv_test_transcript(void);
 
 int main(void)
 {
@@ -46,6 +47,7 @@ int main(void)
     tlv_test_audio_codec();
     tlv_test_key_verdict();
     tlv_test_volume();
+    tlv_test_transcript();
     printf("%d checks, %d failures\n", tlv_test_checks, tlv_test_failures);
     return tlv_test_failures == 0 ? 0 : 1;
 }

@@ -123,6 +123,7 @@ messages; a device that does not answer them has no volume by voice.
 - `include/thalovant/key_verdict.h`: whether the hub took the device's key, and when to say that it did not.
 - `include/thalovant/resend.h`: when a question may be resent.
 - `include/thalovant/volume.h`: the volume by voice.
+- `include/thalovant/transcript.h`: the words the hub heard.
 - `include/thalovant/json.h`: `thalovant_json_mentions()`, to parse only the frames that matter.
 - `include/thalovant/wake_check.h`: having the hub confirm the wake word, and how long to wait for it.
 - `include/thalovant/audio_codec.h`: compressing an upload for a weak uplink.

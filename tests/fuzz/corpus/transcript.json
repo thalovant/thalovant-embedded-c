@@ -1,0 +1,1 @@
+ {"msg_type":"bus","payload":{"type":"recognizer_loop:transcribe.response","data":{"transcriptions":[["Zo\u00e9 \ud83d\ude00 hello",0.5],["x",0.3]],"lang":"en-US","complete":true,"hub_ms":{"stt":120}}}}

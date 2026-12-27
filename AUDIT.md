@@ -2,6 +2,12 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.16.0 reading a transcript (2026-12-27)
+
+- **Verified on the host only.** `make test` with gcc and clang: 22323 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer runs the reader with a buffer of every size up to 255 bytes. Not run on a device or against a live hub from this repository.
+- **The answers in `tests/test_transcript.c` are written by hand** from the message the hub's audio protocol builds, not captured from one.
+- **An answer names no request**, so two recordings in flight are told apart by order alone (`include/thalovant/transcript.h`). The library keeps no count.
+
 ## 0.15.0 the volume by voice (2026-12-27)
 
 - **Verified on the host only.** `make test` with gcc and clang: 22083 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer runs the reader and its answer. Not run on a device or against a live hub from this repository.
