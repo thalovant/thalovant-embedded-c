@@ -95,6 +95,16 @@ bool thalovant_resend_hold(thalovant_resend *r, thalovant_resend_kind kind, bool
 thalovant_resend_action thalovant_resend_poll(thalovant_resend *r, bool ready,
                                               uint32_t generation, uint32_t now_ms);
 
+/*
+ * A question's audio left whole on connection `sent_generation`, to be
+ * transcribed, and its words have not come (0.13.0). True: they never will,
+ * because that connection is gone (the link is not `ready`, or `generation` is
+ * a newer one's), so nobody need wait for a deadline: hold the recording as
+ * THALOVANT_RESEND_TRANSCRIBE. False: keep waiting. Not for an ask: that its
+ * answer is lost does not say that it did not run.
+ */
+bool thalovant_resend_words_lost(bool ready, uint32_t generation, uint32_t sent_generation);
+
 /* The person cancelled, or a newer question replaced this one: keep nothing. */
 void thalovant_resend_cancel(thalovant_resend *r);
 

@@ -92,6 +92,23 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
                payload.metadata_len == meta_len && payload.payload_len == 0 &&
                memcmp(text, data + 1, meta_len) == 0);
     }
+    /* The wake check's two messages: any bytes in, the fields within bounds. */
+    thalovant_wake_verifier verifier;
+    int announced = thalovant_wake_verifier_parse(json, size, tokens, 128, &verifier);
+    assert(memchr(verifier.word, 0, sizeof(verifier.word)) != NULL &&
+           memchr(verifier.model, 0, sizeof(verifier.model)) != NULL);
+    if (announced == THALOVANT_OK) {
+        size_t check_len = 0;
+        assert(thalovant_json_mentions(json, size, "ver") || memchr(data, '\\', size) != NULL);
+        assert(thalovant_wake_check_header(&verifier, 1, "en-US", THALOVANT_AUDIO_PCM16, bytes,
+                                           sizeof(bytes), &check_len) == THALOVANT_OK);
+        (void)thalovant_wake_question_header(&verifier, 1, "en-US", bytes, cap, &check_len);
+    }
+    thalovant_wake_verdict verdict;
+    (void)thalovant_wake_verdict_parse(json, size, tokens, 128, &verdict);
+    assert(verdict.score_permille >= -1 && verdict.score_permille <= 1000 &&
+           verdict.score_millionths >= -1 && verdict.score_millionths <= 1000000 &&
+           verdict.hub_ms >= -1 && verdict.score_ms >= -1);
     (void)thalovant_hex_decode(json, size, bytes, cap);
     (void)thalovant_base64_decode(json, size, bytes, cap);
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0 - 2026-12-26
+
+The rest of the wake check, so that a device needs no JSON code of its own for it. Additions, and one stricter check (a NUL inside the hub's word): no function signature, constant or wire byte that was here changed. `thalovant_wake_verifier` and `thalovant_wake_verdict` have new fields at their end, so rebuild what includes them.
+
+- **The hub's model, by name.** `thalovant_wake_verifier.model`: scores of two models do not compare, so a rule built on a score needs to know whose score it is.
+- **The score without rounding to thousandths.** `thalovant_wake_verdict.score_millionths` (`score_permille` stays): 0.2996 is 300 thousandths, which a cutoff of 0.3 takes for a yes. An exponent (`5e-05`) is read.
+- **Where the time went.** `hub_ms` and `score_ms`: the hub's own time for a check, and the scoring's part of it.
+- **A verdict without a usable answer still names its check.** `thalovant_wake_verdict_parse()` returns `THALOVANT_ERR_INVALID` as before, and now fills in `has_id` and `id`.
+- **The question while the verdict is awaited.** `thalovant_wake_question_header()` writes the header of a question sent early to a hub that says `after_check`. The library read that field and had nothing to act on it with.
+- **A name with a NUL inside is no name.** A `model` such as `"x\u0000y"` is read as none, so that it never compares equal to the model `x`. The one change to something that was here: an announcement whose `word` holds a NUL is now `THALOVANT_ERR_INVALID`; it used to be read as the shorter word, or as an empty one that no check could be sent for.
+- `thalovant_json_mentions()` (`thalovant/json.h`): whether a frame holds a text, without a token. Most frames are not the one a parser waits for.
+- `thalovant_resend_words_lost()` (`thalovant/resend.h`): the connection that carried a recording is gone, so its words will not come. Hold the recording now instead of waiting for a deadline.
+
 ## 0.12.4 - 2026-12-25
 
 - **A blank port is blank at any length.** A port made of 32 spaces or more did not fit the buffer `thalovant_json_as_int()` reads a number in, so `thalovant_identity_parse()` refused the file with `THALOVANT_ERR_INVALID` instead of taking the next spelling. Leading whitespace, escaped or not, is now skipped first. No function or wire byte changed. Found by the automated review of #59.

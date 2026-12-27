@@ -29,6 +29,15 @@ static int bus_data(const char *frame, size_t len, thalovant_json_tok *toks, int
     return data;
 }
 
+/* Whether an unescaped string is all there as a C string: `decoded` bytes (the
+ * result of thalovant_json_unescape()), at least one, none of them NUL. "x\u0000y"
+ * decodes to three bytes of which a C string shows one: a name cut that way
+ * would compare equal to another's. */
+static bool whole_text(int decoded, const char *text)
+{
+    return decoded > 0 && memchr(text, 0, (size_t)decoded) == NULL;
+}
+
 int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_tok *toks,
                                   int max_toks, thalovant_wake_verifier *out)
 {
@@ -47,7 +56,8 @@ int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_
     if (number > 0x7fff) return THALOVANT_ERR_INVALID;
     at = thalovant_json_object_get(frame, toks, count, data, "word");
     if (at < 0 || toks[at].type != THALOVANT_JSON_STRING ||
-        thalovant_json_unescape(frame, &toks[at], out->word, sizeof(out->word)) <= 0) {
+        !whole_text(thalovant_json_unescape(frame, &toks[at], out->word, sizeof(out->word)),
+                    out->word)) {
         memset(out, 0, sizeof(*out));
         return THALOVANT_ERR_INVALID;
     }
@@ -61,6 +71,11 @@ int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_
     out->after_check = at >= 0 && toks[at].type == THALOVANT_JSON_PRIMITIVE &&
                        toks[at].end - toks[at].start == 4 &&
                        memcmp(frame + toks[at].start, "true", 4) == 0;
+    at = thalovant_json_object_get(frame, toks, count, data, "model");
+    if (at >= 0 && toks[at].type == THALOVANT_JSON_STRING &&
+        !whole_text(thalovant_json_unescape(frame, &toks[at], out->model, sizeof(out->model)),
+                    out->model))
+        memset(out->model, 0, sizeof(out->model));
     at = thalovant_json_object_get(frame, toks, count, data, "codecs");
     if (at >= 0 && toks[at].type == THALOVANT_JSON_ARRAY) {
         child = at + 1;
@@ -137,6 +152,56 @@ static int permille_of(const char *frame, const thalovant_json_tok *tok)
     return value <= 1000 ? value : -1;
 }
 
+/* A JSON number of zero or more, in units of 10^-`places`, rounded half up; -1
+ * for anything else or above `max`. An exponent is read: a small score is
+ * written 5e-05. */
+static long decimal_of(const char *frame, const thalovant_json_tok *tok, int places, long max)
+{
+    const char *p = frame + tok->start;
+    const char *end = frame + tok->end;
+    const char *q;
+    long value = 0;
+    long exponent = 0;
+    long long keep;
+    int whole = 0, digit;
+    if (tok->type != THALOVANT_JSON_PRIMITIVE || p == end || *p < '0' || *p > '9') return -1;
+    for (q = p; q < end && *q != 'e' && *q != 'E'; q++) {
+    }
+    if (q < end) {
+        const char *mantissa_end = q++;
+        bool minus = q < end && *q == '-';
+        if (q < end && (*q == '-' || *q == '+')) q++;
+        /* Kept exact up to a size no token reaches, so that it still compares
+         * with the mantissa's length: 1 and a thousand zeros, e-10000, is 0. */
+        for (; q < end; q++)
+            if (exponent < 100000000L) exponent = exponent * 10 + (*q - '0');
+        if (minus) exponent = -exponent;
+        end = mantissa_end;
+    }
+    while (p + whole < end && p[whole] != '.') whole++;
+    /* The digits that count: those before the last place kept. */
+    keep = (long long)whole + exponent + places;
+    if (keep < 0) return 0;
+    for (; keep > 0; keep--) {
+        if (p < end && *p == '.') p++;
+        digit = p < end ? *p++ - '0' : 0;
+        if (value > (max - digit) / 10) return -1;
+        value = value * 10 + digit;
+        if (p >= end && value == 0) return 0;
+    }
+    if (p < end && *p == '.') p++;
+    if (p < end && *p >= '5') value++;
+    return value <= max ? value : -1;
+}
+
+/* The data member `key` as whole milliseconds, -1 when it is absent, no number
+ * of zero or more, or longer than a quarter of an hour. */
+static int ms_of(const char *frame, const thalovant_json_tok *toks, int count, int data, const char *key)
+{
+    int at = thalovant_json_object_get(frame, toks, count, data, key);
+    return at < 0 ? -1 : (int)decimal_of(frame, &toks[at], 0, 900000L);
+}
+
 int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_tok *toks,
                                  int max_toks, thalovant_wake_verdict *out)
 {
@@ -144,21 +209,11 @@ int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_t
     if (out == NULL) return THALOVANT_ERR_INVALID;
     memset(out, 0, sizeof(*out));
     out->score_permille = -1;
+    out->score_millionths = -1;
+    out->hub_ms = out->score_ms = -1;
     if (frame == NULL || toks == NULL || max_toks <= 0) return THALOVANT_ERR_INVALID;
     data = bus_data(frame, len, toks, max_toks, THALOVANT_WAKE_VERDICT_TYPE, &count);
     if (data < 0) return data;
-    at = thalovant_json_object_get(frame, toks, count, data, "confirmed");
-    if (at < 0 || toks[at].type != THALOVANT_JSON_PRIMITIVE) return THALOVANT_ERR_INVALID;
-    switch (frame[toks[at].start]) {
-    case 't': out->answer = THALOVANT_WAKE_CONFIRMED; break;
-    case 'f': out->answer = THALOVANT_WAKE_REJECTED; break;
-    case 'n': out->answer = THALOVANT_WAKE_NOT_SCORED; break;
-    default: return THALOVANT_ERR_INVALID;
-    }
-    at = thalovant_json_object_get(frame, toks, count, data, "reason");
-    if (at >= 0 && out->answer == THALOVANT_WAKE_NOT_SCORED) out->reason = reason_of(frame, &toks[at]);
-    at = thalovant_json_object_get(frame, toks, count, data, "score");
-    if (at >= 0) out->score_permille = permille_of(frame, &toks[at]);
     at = thalovant_json_object_get(frame, toks, count, data, "id");
     if (at >= 0 && toks[at].type == THALOVANT_JSON_STRING && toks[at].end > toks[at].start) {
         uint32_t id = 0;
@@ -174,25 +229,64 @@ int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_t
             out->id = id;
         }
     }
+    at = thalovant_json_object_get(frame, toks, count, data, "confirmed");
+    if (at < 0 || toks[at].type != THALOVANT_JSON_PRIMITIVE) return THALOVANT_ERR_INVALID;
+    switch (frame[toks[at].start]) {
+    case 't': out->answer = THALOVANT_WAKE_CONFIRMED; break;
+    case 'f': out->answer = THALOVANT_WAKE_REJECTED; break;
+    case 'n': out->answer = THALOVANT_WAKE_NOT_SCORED; break;
+    default: return THALOVANT_ERR_INVALID;
+    }
+    at = thalovant_json_object_get(frame, toks, count, data, "reason");
+    if (at >= 0 && out->answer == THALOVANT_WAKE_NOT_SCORED) out->reason = reason_of(frame, &toks[at]);
+    at = thalovant_json_object_get(frame, toks, count, data, "score");
+    if (at >= 0) {
+        out->score_permille = permille_of(frame, &toks[at]);
+        out->score_millionths = (int32_t)decimal_of(frame, &toks[at], 6, 1000000L);
+    }
+    out->hub_ms = ms_of(frame, toks, count, data, "ms");
+    out->score_ms = ms_of(frame, toks, count, data, "score_ms");
     return THALOVANT_OK;
+}
+
+/* Whether a check or a question may go to this hub at all: it announced itself
+ * and `lang` is a language tag that needs no escaping. */
+static bool may_send(const thalovant_wake_verifier *v, const char *lang, const uint8_t *out, const size_t *out_len)
+{
+    const char *p;
+    if (v == NULL || lang == NULL || out == NULL || out_len == NULL ||
+        v->version < THALOVANT_WAKE_CHECK_VERSION || v->word[0] == '\0' || lang[0] == '\0')
+        return false;
+    for (p = lang; *p != '\0'; p++)
+        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') ||
+              *p == '-' || *p == '_') ||
+            p - lang >= 35)
+            return false;
+    return true;
+}
+
+/* The header whose metadata names check `id` under `key`, with `codec` at its
+ * end. The arguments passed may_send(). */
+static int write_header(const char *key, uint32_t id, const char *lang, const char *codec, uint8_t *out,
+                        size_t cap, size_t *out_len)
+{
+    char metadata[THALOVANT_HM_BIN_METADATA_MAX + 1];
+    /* sample_width stays 2: the width of the audio once the hub has decoded it.
+     * Every part is bounded above, so this fits. */
+    int n = sprintf(metadata, "{\"lang\":\"%s\",\"sample_rate\":16000,\"sample_width\":2,\"%s\":\"%lu\"%s}",
+                    lang, key, (unsigned long)id, codec);
+    if (n < 0) return THALOVANT_ERR_INVALID;
+    return thalovant_wire_binary_payload_header(metadata, (size_t)n,
+                                                THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE, out, cap,
+                                                out_len);
 }
 
 int thalovant_wake_check_header(const thalovant_wake_verifier *v, uint32_t id, const char *lang,
                                 thalovant_audio_codec codec, uint8_t *out, size_t cap,
                                 size_t *out_len)
 {
-    char metadata[THALOVANT_HM_BIN_METADATA_MAX + 1];
     const char *name = "";
-    const char *p;
-    int n;
-    if (v == NULL || lang == NULL || out == NULL || out_len == NULL ||
-        v->version < THALOVANT_WAKE_CHECK_VERSION || v->word[0] == '\0' || lang[0] == '\0')
-        return THALOVANT_ERR_INVALID;
-    for (p = lang; *p != '\0'; p++)
-        if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') ||
-              *p == '-' || *p == '_') ||
-            p - lang >= 35)
-            return THALOVANT_ERR_INVALID;
+    if (!may_send(v, lang, out, out_len)) return THALOVANT_ERR_INVALID;
     switch (codec) {
     case THALOVANT_AUDIO_PCM16: break;
     case THALOVANT_AUDIO_MULAW:
@@ -205,14 +299,15 @@ int thalovant_wake_check_header(const thalovant_wake_verifier *v, uint32_t id, c
         break;
     default: return THALOVANT_ERR_INVALID;
     }
-    /* sample_width stays 2: the width of the audio once the hub has decoded it.
-     * Every part is bounded above, so this fits. */
-    n = sprintf(metadata, "{\"lang\":\"%s\",\"sample_rate\":16000,\"sample_width\":2,\"wake_check\":\"%lu\"%s}",
-                lang, (unsigned long)id, name);
-    if (n < 0) return THALOVANT_ERR_INVALID;
-    return thalovant_wire_binary_payload_header(metadata, (size_t)n,
-                                                THALOVANT_HM_BIN_STT_AUDIO_TRANSCRIBE, out, cap,
-                                                out_len);
+    return write_header("wake_check", id, lang, name, out, cap, out_len);
+}
+
+int thalovant_wake_question_header(const thalovant_wake_verifier *v, uint32_t id, const char *lang,
+                                   uint8_t *out, size_t cap, size_t *out_len)
+{
+    if (!may_send(v, lang, out, out_len)) return THALOVANT_ERR_INVALID;
+    if (!v->after_check) return THALOVANT_ERR_UNSUPPORTED;
+    return write_header("after_check", id, lang, "", out, cap, out_len);
 }
 
 void thalovant_wake_wait_init(thalovant_wake_wait *w, uint32_t deadline_ms, uint32_t after_out_ms,

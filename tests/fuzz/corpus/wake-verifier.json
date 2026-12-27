@@ -1,0 +1,1 @@
+{"msg_type":"bus","payload":{"type":"thalovant.wake.verifier","data":{"version":1,"word":"thalovant","model":"example","threshold":0.5,"max_ms":4000,"codecs":["mulaw","adpcm"],"after_check":true},"context":{}}}

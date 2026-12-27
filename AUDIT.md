@@ -2,6 +2,12 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.13.0 the rest of the wake check (2026-12-26)
+
+- **Verified on the host only.** `make test` with gcc and clang: 20072 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer now runs both wake parsers and both headers (`tests/fuzz/protocol.c`), 1.5 million inputs without a finding. Not run on a device or against a live hub from this repository.
+- **`thalovant_wake_question_header()` has no capture from the hub's own encoder** (`questions()` in `tests/test_wake_check.c`). It is compared with the header `thalovant_wire_binary_payload_header()` writes for the metadata text, and that function is tested against captured frames.
+- **Two readers of one score** (`permille_of()` and `decimal_of()` in `src/wake_check.c`). The first gives -1 for an exponent, the second reads it. Kept apart so that `score_permille` answers exactly as it did.
+
 ## 0.12.0 voice device helpers (2026-12-17)
 
 - **Verified on the host only.** `make test` with gcc and clang: 19850 checks, 0 failures. `src/resend.c`, `src/wake_check.c` and `src/audio_codec.c` have not run on a device or against a live hub from this repository; the same logic runs in the Thalovant Mini's firmware.
