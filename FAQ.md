@@ -36,6 +36,9 @@ The Python SDK is the parity reference. Each consumer records the reference dige
 **Does this library redact URLs, drop `input`/`ctx` from error bodies, or compare a sign-in callback port (Python 0.14.2)?**
 No, and it has nothing to do so with. It reads no API error body, has no `as_dict()` and opens no callback listener, so `api-errors`, `intercom`, `browser-login` and `identity` stay not applicable in `contracts/sdk-parity.json`. If your firmware logs a `thalovant_identity` endpoint or a hub URL, cut everything between `//` and the last `@` before the host from it yourself (`user:password@`, and `token@` with no password too), and keep `input` and `ctx` out of any intercom error you log.
 
+**How does a device take "turn it up" from its hub?**
+With `include/thalovant/volume.h`: `thalovant_volume_parse()` reads the hub's `mycroft.volume.*` messages, and `thalovant_volume_answer()` writes the data of the answer when the hub asks for the level. A device that does not answer has no volume by voice. See [the voice guide](docs/esp32-voice.md#set-the-volume-to-40-changes-nothing).
+
 **How do I build the Noise prologue?**
 Canonicalize the HELLO payload and the offer payload with `thalovant_json_canonicalize()`, then append the protocol name. The function needs a token pool and an output buffer from you and keeps no state. A float, `-0` or a duplicate key is refused rather than rewritten; close the connection. See step 3 of [docs/noise-v3.md](docs/noise-v3.md#handshake-and-canonical-prologue).
 

@@ -101,11 +101,28 @@ idle, for an access point of the same network that is 8 dB stronger and moves to
 that the hub has it: on a weak uplink it can wait in the send buffer for a second. A WebSocket ping sent after the last
 piece, and its pong, is the better moment to call it.
 
+## "Set the volume to 40" changes nothing
+
+**Symptom.** The person asks for another volume. The hub answers that it cannot tell the level, or says a new one that
+the device does not take.
+
+**Cause.** The volume is the device's own. The hub's volume skill asks the device for it and sends it what to do, as bus
+messages; a device that does not answer them has no volume by voice.
+
+**Fix.** Read them with `thalovant/volume.h`:
+
+- `thalovant_volume_parse()` says what is asked: the level, a new level, louder, softer, mute, unmute, toggle.
+- Answer `THALOVANT_VOLUME_GET` with a bus message of type `THALOVANT_VOLUME_ANSWER_TYPE`, with the data of
+  `thalovant_volume_answer()` and the session the device asks with, at once: the person is waiting.
+- Do them in the order they came, on one task: after "mute" the skill may ask for the level again.
+- The lowest level that can still be heard, and the step when none is named (`percent` is -1), are the device's.
+
 ## See also
 
 - [noise-v3.md](noise-v3.md): the session, the handshake and sending audio.
 - `include/thalovant/key_verdict.h`: whether the hub took the device's key, and when to say that it did not.
 - `include/thalovant/resend.h`: when a question may be resent.
+- `include/thalovant/volume.h`: the volume by voice.
 - `include/thalovant/json.h`: `thalovant_json_mentions()`, to parse only the frames that matter.
 - `include/thalovant/wake_check.h`: having the hub confirm the wake word, and how long to wait for it.
 - `include/thalovant/audio_codec.h`: compressing an upload for a weak uplink.

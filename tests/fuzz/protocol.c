@@ -5,6 +5,7 @@
 
 #include "thalovant/key_verdict.h"
 #include "thalovant/thalovant.h"
+#include "thalovant/volume.h"
 
 static bool keep_walking(const thalovant_hub_fallback *fallback, void *user)
 {
@@ -118,6 +119,12 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     thalovant_key_verdict closed = thalovant_key_on_close(THALOVANT_KEY_WAITING, code, reason, reason_len);
     assert(closed != THALOVANT_KEY_WAITING && closed != THALOVANT_KEY_ACCEPTED &&
            thalovant_key_on_close(closed, 1008, NULL, 0) == closed);
+    /* The volume by voice: any bytes in, a level of 0 to 100 or none out. */
+    thalovant_volume_message volume;
+    int asked = thalovant_volume_parse(json, size, &volume);
+    assert((asked == THALOVANT_OK) == (volume.kind != THALOVANT_VOLUME_NONE));
+    assert(volume.percent >= -1 && volume.percent <= 100);
+    (void)thalovant_volume_answer((int)cap, size > 1 && (data[1] & 1) != 0, text, size > 2 ? data[2] : 0);
     (void)thalovant_hex_decode(json, size, bytes, cap);
     (void)thalovant_base64_decode(json, size, bytes, cap);
 
