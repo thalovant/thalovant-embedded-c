@@ -52,8 +52,9 @@ int thalovant_json_count(const char *js, size_t len);
  * Whether the raw bytes of `js` hold `text` (0.13.0). Nothing is parsed: a
  * cheap first test, so that a device tokenizes only the frames that may be the
  * message it waits for. True is a hint (another message may quote the words);
- * false is certain unless the sender escaped a letter of `text` as \uXXXX.
- * An empty or NULL `text` is never held.
+ * false is certain unless the sender wrote part of `text` with a JSON escape
+ * (\uXXXX, or "\/" for "/"): the raw bytes are compared, not the decoded
+ * text. An empty or NULL `text` is never held.
  */
 bool thalovant_json_mentions(const char *js, size_t len, const char *text);
 

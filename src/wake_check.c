@@ -29,6 +29,15 @@ static int bus_data(const char *frame, size_t len, thalovant_json_tok *toks, int
     return data;
 }
 
+/* Whether an unescaped string is all there as a C string: `decoded` bytes (the
+ * result of thalovant_json_unescape()), at least one, none of them NUL. "x\u0000y"
+ * decodes to three bytes of which a C string shows one: a name cut that way
+ * would compare equal to another's. */
+static bool whole_text(int decoded, const char *text)
+{
+    return decoded > 0 && memchr(text, 0, (size_t)decoded) == NULL;
+}
+
 int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_tok *toks,
                                   int max_toks, thalovant_wake_verifier *out)
 {
@@ -47,7 +56,8 @@ int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_
     if (number > 0x7fff) return THALOVANT_ERR_INVALID;
     at = thalovant_json_object_get(frame, toks, count, data, "word");
     if (at < 0 || toks[at].type != THALOVANT_JSON_STRING ||
-        thalovant_json_unescape(frame, &toks[at], out->word, sizeof(out->word)) <= 0) {
+        !whole_text(thalovant_json_unescape(frame, &toks[at], out->word, sizeof(out->word)),
+                    out->word)) {
         memset(out, 0, sizeof(*out));
         return THALOVANT_ERR_INVALID;
     }
@@ -63,7 +73,8 @@ int thalovant_wake_verifier_parse(const char *frame, size_t len, thalovant_json_
                        memcmp(frame + toks[at].start, "true", 4) == 0;
     at = thalovant_json_object_get(frame, toks, count, data, "model");
     if (at >= 0 && toks[at].type == THALOVANT_JSON_STRING &&
-        thalovant_json_unescape(frame, &toks[at], out->model, sizeof(out->model)) < 0)
+        !whole_text(thalovant_json_unescape(frame, &toks[at], out->model, sizeof(out->model)),
+                    out->model))
         memset(out->model, 0, sizeof(out->model));
     at = thalovant_json_object_get(frame, toks, count, data, "codecs");
     if (at >= 0 && toks[at].type == THALOVANT_JSON_ARRAY) {
@@ -150,7 +161,9 @@ static long decimal_of(const char *frame, const thalovant_json_tok *tok, int pla
     const char *end = frame + tok->end;
     const char *q;
     long value = 0;
-    int exponent = 0, whole = 0, keep, digit;
+    long exponent = 0;
+    long long keep;
+    int whole = 0, digit;
     if (tok->type != THALOVANT_JSON_PRIMITIVE || p == end || *p < '0' || *p > '9') return -1;
     for (q = p; q < end && *q != 'e' && *q != 'E'; q++) {
     }
@@ -158,14 +171,16 @@ static long decimal_of(const char *frame, const thalovant_json_tok *tok, int pla
         const char *mantissa_end = q++;
         bool minus = q < end && *q == '-';
         if (q < end && (*q == '-' || *q == '+')) q++;
+        /* Kept exact up to a size no token reaches, so that it still compares
+         * with the mantissa's length: 1 and a thousand zeros, e-10000, is 0. */
         for (; q < end; q++)
-            if (exponent < 1000) exponent = exponent * 10 + (*q - '0');
+            if (exponent < 100000000L) exponent = exponent * 10 + (*q - '0');
         if (minus) exponent = -exponent;
         end = mantissa_end;
     }
     while (p + whole < end && p[whole] != '.') whole++;
     /* The digits that count: those before the last place kept. */
-    keep = whole + exponent + places;
+    keep = (long long)whole + exponent + places;
     if (keep < 0) return 0;
     for (; keep > 0; keep--) {
         if (p < end && *p == '.') p++;

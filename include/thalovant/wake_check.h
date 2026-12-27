@@ -24,9 +24,12 @@
  *      while its verdict is awaited: thalovant_wake_question_header(). The hub
  *      drops it unless the check was the word.
  *
- * Both messages are rare. thalovant_json_mentions(frame, len,
- * THALOVANT_WAKE_VERDICT_TYPE) tells the frames worth parsing from the others
- * without a token.
+ * Both messages are rare. thalovant_json_mentions() tells the frames worth
+ * parsing from the others without a token: ask it for
+ * THALOVANT_WAKE_VERIFIER_TYPE before thalovant_wake_verifier_parse() and for
+ * THALOVANT_WAKE_VERDICT_TYPE before thalovant_wake_verdict_parse(). One
+ * filter does not serve both: an announcement does not hold the verdict's
+ * type.
  *
  * The parsers take a whole decrypted HiveMessage frame and a caller-provided
  * token pool (64 tokens are enough for both messages with a small context).

@@ -13,7 +13,7 @@ With `include/thalovant/wake_check.h`: parse the hub's announcement, send the cl
 Yes, with `thalovant_wake_verdict.score_millionths`, and only for the model the rule was measured with: compare `thalovant_wake_verifier.model` first. `score_permille` is rounded, so use it for a log and not for a cutoff.
 
 **Every frame goes through the wake check parsers. Is that expensive?**
-Ask `thalovant_json_mentions(frame, len, THALOVANT_WAKE_VERDICT_TYPE)` first. It uses no tokens, and nearly every frame is something else.
+Ask `thalovant_json_mentions()` first, once per parser: with `THALOVANT_WAKE_VERIFIER_TYPE` before `thalovant_wake_verifier_parse()` and with `THALOVANT_WAKE_VERDICT_TYPE` before `thalovant_wake_verdict_parse()`. One filter does not serve both, since an announcement does not hold the verdict's type. It uses no tokens, and nearly every frame is something else.
 
 **Can I compress audio before sending it?**
 Only for a hub whose announcement lists the codec (`thalovant_wake_verifier.mulaw` / `.adpcm`). The encoders are in `include/thalovant/audio_codec.h`.

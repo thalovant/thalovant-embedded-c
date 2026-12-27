@@ -8,7 +8,9 @@ Changed: `include/thalovant/wake_check.h` and `src/wake_check.c` (`model`, `scor
 
 Verification: `make test CC=gcc` and `make test CC=clang`, 20072 checks, 0 failures each, plus 3 in the topics overflow binary; the same with `-fsanitize=address,undefined`; `make fuzz` for 60 s. No file bound in `contracts/sdk-parity.json` changed. Not run on a device or against a live hub.
 
-Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: design, implementation, tests and these notes. Oversight: task set by the owner; CI and an automated review on the PR; no person reviewed the code before merge.
+After the automated review of the pull request (five findings kept, one declined): a word or model name with a NUL inside is refused (`whole_text()` in `src/wake_check.c`); the score's exponent stays exact against a long mantissa (`decimal_of()`: 1 and a thousand zeros with `e-10000` is 0, it read as 1); the comments and the FAQ say that `thalovant_json_mentions()` compares raw bytes, so any JSON escape hides a text, and that the announcement and the verdict each need their own filter. 20089 checks, 0 failures with gcc and clang.
+
+Transparency Report: AI models Claude Opus 5.6 and Claude Fable 5.2 (Claude Code). Actions: design, implementation, tests, the review's fixes and these notes. Oversight: task set by the owner; CI and an automated review on the PR; no person reviewed the code before merge.
 
 ## 2026-12-26: Python reference `ebc9e9832711` replaces `526244e701c4`, no change here
 

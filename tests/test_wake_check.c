@@ -51,6 +51,15 @@ static void announcements(void)
     CHECK_STR_EQ(v.model, "");
     CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"model\":\"abcdefghijklmnopqrstuvwxyz01234\"}", &v), THALOVANT_OK);
     CHECK_STR_EQ(v.model, "abcdefghijklmnopqrstuvwxyz01234");
+    /* A NUL inside a name would cut it for every C string comparison: "x\u0000y"
+     * is not the model "x", and a word cut that way is no word. */
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"thalovant\",\"model\":\"x\\u0000y\"}", &v), THALOVANT_OK);
+    CHECK_STR_EQ(v.model, "");
+    CHECK_STR_EQ(v.word, "thalovant");
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"tha\\u0000lovant\"}", &v), THALOVANT_ERR_INVALID);
+    CHECK_STR_EQ(v.word, "");
+    CHECK_INT_EQ(verifier("{\"version\":1,\"word\":\"\\u0000\"}", &v), THALOVANT_ERR_INVALID);
+    CHECK_INT_EQ(v.version, 0);
     /* Codecs this library does not know are ignored; so are non-strings. */
     CHECK_INT_EQ(verifier("{\"version\":2,\"word\":\"zo\\u00e9\",\"codecs\":[\"opus\",7,{\"a\":[1]},\"adpcm\"]}", &v), THALOVANT_OK);
     CHECK(v.adpcm && !v.mulaw);
@@ -232,6 +241,23 @@ static void numbers(void)
         CHECK_INT_EQ(v.score_ms, times[i].ms);
         CHECK_INT_EQ(v.hub_ms, 7);
         CHECK_INT_EQ(v.score_millionths, -1);
+    }
+    /* An exponent larger than the mantissa is long: 1 and a thousand zeros is
+     * 10^1000, so e-10000 leaves nothing, e-1000 leaves exactly 1 and e-999 is 10. */
+    {
+        static const struct {
+            const char *exponent;
+            int32_t millionths;
+        } longs[] = {{"e-10000", 0}, {"e-1007", 0}, {"e-1006", 1}, {"e-1000", 1000000}, {"e-999", -1}};
+        static char frame[1400];
+        for (i = 0; i < sizeof(longs) / sizeof(longs[0]); i++) {
+            size_t at = (size_t)sprintf(frame, "{\"msg_type\":\"bus\",\"payload\":{\"type\":\"thalovant.wake.verdict\","
+                                               "\"data\":{\"id\":\"1\",\"confirmed\":false,\"score\":1");
+            memset(frame + at, '0', 1000);
+            sprintf(frame + at + 1000, "%s},\"context\":{}}}", longs[i].exponent);
+            CHECK_INT_EQ(thalovant_wake_verdict_parse(frame, strlen(frame), toks, 64, &v), THALOVANT_OK);
+            CHECK_INT_EQ(v.score_millionths, longs[i].millionths);
+        }
     }
     /* Every score of four decimals, exactly, and in step with the thousandths. */
     for (i = 0; i <= 10000; i++) {
