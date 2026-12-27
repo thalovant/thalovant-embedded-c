@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2026-12-27: 0.15.0, the volume by voice
+
+Why: every device with a speaker has to answer the same volume messages, and the library had nothing for them.
+
+Changed: `include/thalovant/volume.h`, `src/volume.c` and `tests/test_volume.c` (new), `src/bus_message.c` and `src/bus_message.h` (new, internal: a bus message's type and data without tokens), `src/decimal.c` and `src/decimal.h` (new, internal: `decimal_of()` moved out of `src/wake_check.c`, unchanged), the fuzz target and a corpus file, `docs/esp32-voice.md`, `FAQ.md`, `QUICK_FACTS.md`, `AUDIT.md`, `CHANGELOG.md`, the version files.
+
+Verification: `make test CC=gcc` and `make test CC=clang`, 22083 checks, 0 failures each, plus 3 in the topics overflow binary; the same with `-fsanitize=address,undefined`; `make fuzz` for 60 s. No file bound in `contracts/sdk-parity.json` changed: `include/thalovant/thalovant.h` is one, so the new header is not in it. Not run on a device or against a live hub.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: design, implementation, tests and these notes. Oversight: task set by the owner; no person reviewed the code.
+
 ## 2026-12-27: 0.14.0, the hub's verdict on the device's key
 
 Why: the guide showed a sample state machine for this, each device copied it, and the sample was wrong in one case.

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "decimal.h"
 #include "thalovant/wire.h"
 
 /* Index of payload.data when the frame is a bus message of `type`, else a
@@ -152,54 +153,12 @@ static int permille_of(const char *frame, const thalovant_json_tok *tok)
     return value <= 1000 ? value : -1;
 }
 
-/* A JSON number of zero or more, in units of 10^-`places`, rounded half up; -1
- * for anything else or above `max`. An exponent is read: a small score is
- * written 5e-05. */
-static long decimal_of(const char *frame, const thalovant_json_tok *tok, int places, long max)
-{
-    const char *p = frame + tok->start;
-    const char *end = frame + tok->end;
-    const char *q;
-    long value = 0;
-    long exponent = 0;
-    long long keep;
-    int whole = 0, digit;
-    if (tok->type != THALOVANT_JSON_PRIMITIVE || p == end || *p < '0' || *p > '9') return -1;
-    for (q = p; q < end && *q != 'e' && *q != 'E'; q++) {
-    }
-    if (q < end) {
-        const char *mantissa_end = q++;
-        bool minus = q < end && *q == '-';
-        if (q < end && (*q == '-' || *q == '+')) q++;
-        /* Kept exact up to a size no token reaches, so that it still compares
-         * with the mantissa's length: 1 and a thousand zeros, e-10000, is 0. */
-        for (; q < end; q++)
-            if (exponent < 100000000L) exponent = exponent * 10 + (*q - '0');
-        if (minus) exponent = -exponent;
-        end = mantissa_end;
-    }
-    while (p + whole < end && p[whole] != '.') whole++;
-    /* The digits that count: those before the last place kept. */
-    keep = (long long)whole + exponent + places;
-    if (keep < 0) return 0;
-    for (; keep > 0; keep--) {
-        if (p < end && *p == '.') p++;
-        digit = p < end ? *p++ - '0' : 0;
-        if (value > (max - digit) / 10) return -1;
-        value = value * 10 + digit;
-        if (p >= end && value == 0) return 0;
-    }
-    if (p < end && *p == '.') p++;
-    if (p < end && *p >= '5') value++;
-    return value <= max ? value : -1;
-}
-
 /* The data member `key` as whole milliseconds, -1 when it is absent, no number
  * of zero or more, or longer than a quarter of an hour. */
 static int ms_of(const char *frame, const thalovant_json_tok *toks, int count, int data, const char *key)
 {
     int at = thalovant_json_object_get(frame, toks, count, data, key);
-    return at < 0 ? -1 : (int)decimal_of(frame, &toks[at], 0, 900000L);
+    return at < 0 ? -1 : (int)tlv_decimal(frame, &toks[at], 0, 900000L);
 }
 
 int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_tok *toks,
@@ -242,7 +201,7 @@ int thalovant_wake_verdict_parse(const char *frame, size_t len, thalovant_json_t
     at = thalovant_json_object_get(frame, toks, count, data, "score");
     if (at >= 0) {
         out->score_permille = permille_of(frame, &toks[at]);
-        out->score_millionths = (int32_t)decimal_of(frame, &toks[at], 6, 1000000L);
+        out->score_millionths = (int32_t)tlv_decimal(frame, &toks[at], 6, 1000000L);
     }
     out->hub_ms = ms_of(frame, toks, count, data, "ms");
     out->score_ms = ms_of(frame, toks, count, data, "score_ms");
