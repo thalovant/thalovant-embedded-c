@@ -8,9 +8,12 @@ manifest, or the release tarball).
 
 ## Prerequisites
 
-None. No repository secrets are required: releases use the default
-`GITHUB_TOKEN`, and the provenance/SBOM attestations use the workflow's
-OIDC `id-token` — there is nothing to provision or rotate.
+One. The `release-commit` environment holds the client id and the key of
+the GitHub App that pushes the version commit to `main`
+(`VERSION_COMMIT_APP_CLIENT_ID`, `VERSION_COMMIT_APP_PRIVATE_KEY`); the
+environment hands them to runs on `main` only. Everything else uses the
+default `GITHUB_TOKEN`, and the provenance/SBOM attestations use the
+workflow's OIDC `id-token`.
 
 ## Version sources that move together
 
@@ -39,7 +42,9 @@ release, and `tests/test_version.c` fails the suite when they drift:
    - If the current `VERSION` is untagged, it releases it as-is.
    - If the current `VERSION` is already tagged, it auto-bumps a patch
      version across all the files listed above, prepends a `CHANGELOG.md`
-     section, and commits and pushes the bump.
+     section, and commits and pushes the bump. `main` takes pull
+     requests only; this one commit is pushed by a GitHub App whose key
+     is in the `release-commit` environment (runs on `main` only).
    - It then runs `make test` with both gcc and clang, creates the
      `v<version>` tag and GitHub release, and dispatches the **Release**
      workflow.
