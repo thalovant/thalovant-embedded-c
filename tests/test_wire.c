@@ -204,10 +204,13 @@ static void test_ws_url_refuses_cleartext(void)
         "ws://128.0.0.1", "ws://[::ffff:127.0.0.1]:5678", "ws://[::1%lo]", "ws://[::2]",
         "ws://localhost@hub.example.com", "ws://127.0.0.1\\@hub.example.com",
         "ws://localhost#@hub.example.com",
+        "ws://a-name-too-long-to-be-this-machine.a-name-too-long-to-be-this-machine.example.com",
     };
     static const char *const ALLOWED[] = {
         "ws://localhost:5678", "ws://LocalHost/ws", "ws://127.0.0.1:5678/ws?a=1",
-        "ws://127.255.255.254", "ws://[::1]:5678", "wss://hub.example.com", "WSS://hub.example.com",
+        "ws://127.255.255.254", "ws://[::1]:5678",
+        "ws://localhost/a-path-longer-than-thalovant-path-max-a-path-longer-than-thalovant-path-max",
+        "wss://hub.example.com", "WSS://hub.example.com",
     };
     static const char *const INVALID[] = {
         "", "hub.example.com", "http://hub.example.com", "https://hub.example.com",

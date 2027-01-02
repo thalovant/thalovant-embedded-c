@@ -537,8 +537,18 @@ static int ws_url(const char *endpoint, const char *authorization, bool allow_cl
             return THALOVANT_ERR_INVALID;
         }
         if (!allow_cleartext) {
+            /* Only "ws://host:port" is parsed: the path may be longer than
+             * thalovant_endpoint holds. This machine's name is short, so an
+             * address that does not fit here is another one. */
+            char origin[64];
+            size_t len = 5 + strcspn(endpoint + 5, "/?");
+            if (len >= sizeof(origin)) {
+                return THALOVANT_ERR_CLEARTEXT;
+            }
+            memcpy(origin, endpoint, len);
+            origin[len] = '\0';
             thalovant_endpoint parsed;
-            int rc = thalovant_endpoint_parse(endpoint, &parsed);
+            int rc = thalovant_endpoint_parse(origin, &parsed);
             if (rc != THALOVANT_OK) {
                 return rc;
             }
