@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2027-01-02: a release waits for an approval
+
+Why: in the other SDKs the registry step asks the owner first. Here the tag itself is the release, so any merge that touches the library published a version with nobody asked.
+
+Changed: `.github/workflows/auto-release.yml`, job `release`, runs in the environment `release` (created the same day: approval by the owner, branch `main` only). The tests of that job run after the approval.
+
+Not run: the next release is the first test.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: changed the workflow, created the environment and wrote this entry, at the owner's request. Oversight: reviewed through the pull request.
+
 ## 2027-01-01: the Python reference that refuses `ws://` to another machine
 
 Why: thalovant-python-sdk#144 no longer sends the access key over an unencrypted link, and its release waits until every SDK has recorded that reference (`9204bba5f275`).
