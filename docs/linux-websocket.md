@@ -43,6 +43,12 @@ struct lws_client_connect_info info = {
 lws_client_connect_via_info(&info);
 ```
 
+The URL now carries the access key. **Refuse to dial when `parsed.tls` is
+false, unless the host is `localhost`, in 127.0.0.0/8 or `::1`**: over `ws://`
+anyone on the path reads the key. This library opens no connection, so it
+cannot refuse for you; the Thalovant SDKs in other languages do. A loopback
+link must not go through a proxy either.
+
 ## 2. Handshake
 
 After the socket opens, the hub sends a plaintext `handshake`/`shake`

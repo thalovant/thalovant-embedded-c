@@ -1,5 +1,17 @@
 # Maintenance Report
 
+## 2027-01-01: the Python reference that refuses `ws://` to another machine
+
+Why: thalovant-python-sdk#144 no longer sends the access key over an unencrypted link, and its release waits until every SDK has recorded that reference (`9204bba5f275`).
+
+Changed: `contracts/sdk-parity.json`; `docs/linux-websocket.md` says when the caller must refuse to dial.
+
+Not changed: any C file. The library opens no connection, so `thalovant_wire_ws_url` still builds a `ws://` URL when asked.
+
+Verification: the parity checker passes against that reference. No code changed, so nothing was built.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: read the code for the same gap and wrote these notes, at the owner's request. Oversight: reviewed through the pull request.
+
 ## 2027-01-01: the version commit is pushed by an app; main takes pull requests only
 
 Why: since 2027-01-01 every default branch of the organisation refuses a direct push (rule "pull request required", after the intruder's pushes of 2026-12-31). Auto Release pushed its version commit to `main` with the workflow token, so every release would have stopped at that push.
