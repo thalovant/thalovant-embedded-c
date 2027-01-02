@@ -2,6 +2,12 @@
 
 Known issues, technical debt and their status, from test runs and code reading. Each entry names the code it concerns.
 
+## 0.17.0 no address without TLS (2027-01-02)
+
+- **The library cannot see the connection.** It refuses to write the address (`ws_url()` in `src/wire.c`, `thalovant_mqtt_endpoint()` in `src/topics.c`); a caller that builds its own, follows a redirect or uses a proxy is not stopped. `docs/linux-websocket.md` says so.
+- **`::1` is taken in that spelling only.** The Python reference also takes `0:0:0:0:0:0:0:1`; here it is refused.
+- **Not run on a device** from this repository.
+
 ## 0.16.0 reading a transcript (2026-12-27)
 
 - **Verified on the host only.** `make test` with gcc and clang: 22323 checks, 0 failures; the same under AddressSanitizer and UndefinedBehaviorSanitizer; the fuzzer runs the reader with a buffer of every size up to 255 bytes. Not run on a device or against a live hub from this repository.

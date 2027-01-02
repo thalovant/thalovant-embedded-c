@@ -125,14 +125,34 @@ static void test_endpoint(void)
 {
     thalovant_identity identity = base_identity();
     char endpoint[THALOVANT_MQTT_ENDPOINT_MAX];
-    CHECK(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)) > 0);
-    CHECK_STR_EQ(endpoint, "mqtt://broker.local");
+    /* Without TLS the password would cross the network readable. */
+    static const char *const CLEAR[] = {
+        "mqtt://broker.local", "MQTT://broker.local", "tcp://broker.local:1883", "mqtt://localhost",
+    };
+    for (size_t i = 0; i < sizeof(CLEAR) / sizeof(CLEAR[0]); i++) {
+        strcpy(identity.mqtt.endpoint, CLEAR[i]);
+        identity.mqtt.tls = false;
+        memset(endpoint, 'x', sizeof(endpoint));
+        CHECK_INT_EQ(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)),
+                     THALOVANT_ERR_CLEARTEXT);
+        CHECK_STR_EQ(endpoint, "");
+        identity.mqtt.tls = true;
+        CHECK(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)) > 0);
+        CHECK(strncmp(endpoint, "mqtts://", 8) == 0);
+    }
+    strcpy(identity.mqtt.endpoint, "http://broker.local");
+    CHECK_INT_EQ(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)),
+                 THALOVANT_ERR_INVALID);
+    strcpy(identity.mqtt.endpoint, "broker.local:1883");
+    CHECK_INT_EQ(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)),
+                 THALOVANT_ERR_INVALID);
     /* tls upgrades the scheme and a trailing '/' is stripped. */
     strcpy(identity.mqtt.endpoint, "mqtt://broker.local:1883/");
     identity.mqtt.tls = true;
     CHECK(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)) > 0);
     CHECK_STR_EQ(endpoint, "mqtts://broker.local:1883");
-    /* Already-secure endpoints are untouched. */
+    /* Already-secure endpoints are untouched, whatever the flag says. */
+    identity.mqtt.tls = false;
     strcpy(identity.mqtt.endpoint, "mqtts://mqtt.example.com:8883");
     CHECK(thalovant_mqtt_endpoint(&identity.mqtt, endpoint, sizeof(endpoint)) > 0);
     CHECK_STR_EQ(endpoint, "mqtts://mqtt.example.com:8883");

@@ -22,14 +22,19 @@ thalovant_crypto_runtime_key(identity.crypto_key, key);
 /* WSS endpoint: from the identity's data-plane endpoints, or
  * default_master when it is already a ws(s):// URL. */
 char authorization[256];
-thalovant_wire_authorization("ThalovantEmbeddedC/0.16.0", identity.access_key,
+thalovant_wire_authorization("ThalovantEmbeddedC/0.17.0", identity.access_key,
                              authorization, sizeof(authorization));
 
 char url[512];
-thalovant_wire_ws_url(wss_endpoint, authorization, url, sizeof(url));
+if (thalovant_wire_ws_url(wss_endpoint, authorization, url, sizeof(url)) < 0) {
+    return; /* no address to dial: see below */
+}
 
+/* The path holds the key: build with -DTHALOVANT_PATH_MAX=512 (default 64). */
 thalovant_endpoint parsed;
-thalovant_endpoint_parse(url, &parsed);
+if (thalovant_endpoint_parse(url, &parsed) != THALOVANT_OK) {
+    return;
+}
 
 struct lws_client_connect_info info = {
     .context = context,
@@ -43,11 +48,14 @@ struct lws_client_connect_info info = {
 lws_client_connect_via_info(&info);
 ```
 
-The URL now carries the access key. **Refuse to dial when `parsed.tls` is
-false, unless the host is `localhost`, in 127.0.0.0/8 or `::1`**: over `ws://`
-anyone on the path reads the key. This library opens no connection, so it
-cannot refuse for you; the Thalovant SDKs in other languages do. A loopback
-link must not go through a proxy either.
+The URL carries the access key, so `thalovant_wire_ws_url()` refuses `ws://`
+with `THALOVANT_ERR_CLEARTEXT` unless the host is `localhost`, in 127.0.0.0/8
+or `::1`: anyone on the path could read the key. On a network you trust,
+`thalovant_wire_ws_url_allow_cleartext()` writes it.
+
+Two things stay with you, because the library opens no connection: do not
+follow a redirect of the upgrade request, and keep a `ws://` link to this
+machine away from a proxy. Either would hand the key to someone else.
 
 ## 2. Handshake
 

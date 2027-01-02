@@ -29,6 +29,12 @@ typedef enum {
      * the runtime declining to answer a query it did receive.
      */
     THALOVANT_ERR_HUB_REFUSED = -8,
+    /*
+     * The address has no TLS, so the access key or the broker's password
+     * would cross the network readable. No address is written. Use wss:// or
+     * mqtts://.
+     */
+    THALOVANT_ERR_CLEARTEXT = -9,
 } thalovant_err;
 
 /* Human-readable name for an error code (never NULL). */

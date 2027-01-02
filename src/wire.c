@@ -1,4 +1,5 @@
 #include "thalovant/wire.h"
+#include "thalovant/topics.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -481,11 +482,19 @@ static bool url_unreserved(char c)
            c == '-' || c == '_' || c == '.' || c == '~';
 }
 
-int thalovant_wire_ws_url(const char *endpoint, const char *authorization, char *out, size_t cap)
+static bool has_scheme(const char *url, const char *scheme)
 {
-    if (endpoint == NULL || authorization == NULL || out == NULL) {
-        return THALOVANT_ERR_INVALID;
+    for (; *scheme != '\0'; url++, scheme++) {
+        char c = *url >= 'A' && *url <= 'Z' ? (char)(*url - 'A' + 'a') : *url;
+        if (c != *scheme) {
+            return false;
+        }
     }
+    return true;
+}
+
+static int ws_url_append(const char *endpoint, const char *authorization, char *out, size_t cap)
+{
     size_t pos = 0;
     int rc = append(out, cap, &pos, endpoint);
     if (rc != THALOVANT_OK) {
@@ -510,6 +519,60 @@ int thalovant_wire_ws_url(const char *endpoint, const char *authorization, char 
         }
     }
     return (int)pos;
+}
+
+static int ws_url(const char *endpoint, const char *authorization, bool allow_cleartext,
+                  char *out, size_t cap)
+{
+    if (out == NULL || cap == 0) {
+        return THALOVANT_ERR_INVALID;
+    }
+    /* A caller that misses the error finds no address to dial. */
+    out[0] = '\0';
+    if (endpoint == NULL || authorization == NULL) {
+        return THALOVANT_ERR_INVALID;
+    }
+    if (!has_scheme(endpoint, "wss://")) {
+        if (!has_scheme(endpoint, "ws://")) {
+            return THALOVANT_ERR_INVALID;
+        }
+        if (!allow_cleartext) {
+            /* Only "ws://host:port" is parsed: the path may be longer than
+             * thalovant_endpoint holds. This machine's name is short, so an
+             * address that does not fit here is another one. */
+            char origin[64];
+            size_t len = 5 + strcspn(endpoint + 5, "/?");
+            if (len >= sizeof(origin)) {
+                return THALOVANT_ERR_CLEARTEXT;
+            }
+            memcpy(origin, endpoint, len);
+            origin[len] = '\0';
+            thalovant_endpoint parsed;
+            int rc = thalovant_endpoint_parse(origin, &parsed);
+            if (rc != THALOVANT_OK) {
+                return rc;
+            }
+            if (!thalovant_host_is_loopback(parsed.host)) {
+                return THALOVANT_ERR_CLEARTEXT;
+            }
+        }
+    }
+    int written = ws_url_append(endpoint, authorization, out, cap);
+    if (written < 0) {
+        out[0] = '\0';
+    }
+    return written;
+}
+
+int thalovant_wire_ws_url(const char *endpoint, const char *authorization, char *out, size_t cap)
+{
+    return ws_url(endpoint, authorization, false, out, cap);
+}
+
+int thalovant_wire_ws_url_allow_cleartext(const char *endpoint, const char *authorization,
+                                          char *out, size_t cap)
+{
+    return ws_url(endpoint, authorization, true, out, cap);
 }
 
 /* --------------------------------------------------------- binary frame */
