@@ -61,6 +61,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memcpy(pattern, data, pattern_len);
     pattern[pattern_len] = '\0';
     (void)thalovant_speakable(pattern, NULL, 0, text, cap);
+    (void)thalovant_wire_ws_url(pattern, "key", text, cap);
+    (void)thalovant_wire_ws_url_allow_cleartext(pattern, "key", text, cap);
     thalovant_location location = {pattern, NULL, NULL, NULL, false, 0, 0};
     (void)thalovant_build_location(&location, text, cap);
     thalovant_ask_request request = {"fuzz", NULL, "session", NULL, "request"};

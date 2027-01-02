@@ -1,5 +1,8 @@
 # FAQ: thalovant-embedded-c
 
+**`thalovant_wire_ws_url()` or `thalovant_mqtt_endpoint()` returns `THALOVANT_ERR_CLEARTEXT` (-9). Why?**
+The address has no TLS, so the access key or the broker's password would cross the network readable. Use `wss://` or `mqtts://`. For a hub on a network you trust, `thalovant_wire_ws_url_allow_cleartext()` writes a `ws://` address; `ws://localhost` needs no opt-in. MQTT has no opt-in, as in the other Thalovant SDKs.
+
 **My device says "sent", but the hub never got the event. Why?**
 Most likely the hub refused the device's key. After an XX handshake it does that by closing the connection, and the close can arrive after your first frames have gone out. Neither `state.ready` nor a write that returned means the hub accepted you. Wait for a KK handshake, a frame from the hub that decrypts, or, on WSS only, a connection still open 750 ms after the handshake once you have read what is on the socket. MQTT shows no close from the hub, so there the timer proves nothing. A close with 1000, 1008 or no status (1005) before that is a refusal: pair the device again. See [docs/noise-v3.md](docs/noise-v3.md#the-last-message-you-write-is-not-acceptance).
 

@@ -1,5 +1,15 @@
 # Maintenance Report
 
+## 2027-01-02: 0.17.0, no address without TLS
+
+Why: the other SDKs refuse `ws://` to another machine and MQTT without TLS. This library builds the same addresses, with the access key in them, and left the refusal to each device.
+
+Changed: `thalovant_wire_ws_url()` (`src/wire.c`), `thalovant_mqtt_endpoint()` and the new `thalovant_host_is_loopback()` (`src/topics.c`), `THALOVANT_ERR_CLEARTEXT`, the opt-in `thalovant_wire_ws_url_allow_cleartext()`. Tests in `tests/test_wire.c` and `tests/test_topics.c`; the fuzzer calls both address functions. It replaces the advice added to `docs/linux-websocket.md` the day before.
+
+Verification: the pull request's CI (gcc, clang, 32-bit, sanitizers, fuzzer). Nothing was built on the author's machine.
+
+Transparency Report: AI model Claude Opus 5.6 (Claude Code). Actions: wrote the code, tests and documentation, at the owner's request. Oversight: reviewed through the pull request.
+
 ## 2027-01-02: a release waits for an approval
 
 Why: in the other SDKs the registry step asks the owner first. Here the tag itself is the release, so any merge that touches the library published a version with nobody asked.

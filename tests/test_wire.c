@@ -194,6 +194,54 @@ static void test_authorization(void)
     CHECK_STR_EQ(url, "wss://hub.example.com/ws?a=1&authorization=abc");
 }
 
+/* Over ws:// the key would cross the network readable. */
+static void test_ws_url_refuses_cleartext(void)
+{
+    static const char *const REFUSED[] = {
+        "ws://hub.example.com/ws", "WS://hub.example.com", "ws://192.168.1.10:5678",
+        "ws://localhost.example.com", "ws://localhost.", "ws://a.localhost", "ws://0.0.0.0",
+        "ws://127.1", "ws://127.0.0.01", "ws://127.0.0.256", "ws://127.0.0.1.example.com",
+        "ws://128.0.0.1", "ws://[::ffff:127.0.0.1]:5678", "ws://[::1%lo]", "ws://[::2]",
+        "ws://localhost@hub.example.com", "ws://127.0.0.1\\@hub.example.com",
+        "ws://localhost#@hub.example.com",
+    };
+    static const char *const ALLOWED[] = {
+        "ws://localhost:5678", "ws://LocalHost/ws", "ws://127.0.0.1:5678/ws?a=1",
+        "ws://127.255.255.254", "ws://[::1]:5678", "wss://hub.example.com", "WSS://hub.example.com",
+    };
+    static const char *const INVALID[] = {
+        "", "hub.example.com", "http://hub.example.com", "https://hub.example.com",
+        " ws://localhost", "ws://", "ws://127.0.0.1:80@hub.example.com", "ws://[::1]x.example.com",
+    };
+    char url[256];
+    for (size_t i = 0; i < sizeof(REFUSED) / sizeof(REFUSED[0]); i++) {
+        memset(url, 'x', sizeof(url));
+        CHECK_INT_EQ(thalovant_wire_ws_url(REFUSED[i], "abc", url, sizeof(url)),
+                     THALOVANT_ERR_CLEARTEXT);
+        CHECK_STR_EQ(url, "");
+        CHECK(thalovant_wire_ws_url_allow_cleartext(REFUSED[i], "abc", url, sizeof(url)) > 0);
+        CHECK(strstr(url, "authorization=abc") != NULL);
+    }
+    for (size_t i = 0; i < sizeof(ALLOWED) / sizeof(ALLOWED[0]); i++) {
+        CHECK(thalovant_wire_ws_url(ALLOWED[i], "abc", url, sizeof(url)) > 0);
+        CHECK(strstr(url, "authorization=abc") != NULL);
+    }
+    for (size_t i = 0; i < sizeof(INVALID) / sizeof(INVALID[0]); i++) {
+        memset(url, 'x', sizeof(url));
+        CHECK_INT_EQ(thalovant_wire_ws_url(INVALID[i], "abc", url, sizeof(url)),
+                     THALOVANT_ERR_INVALID);
+        CHECK_STR_EQ(url, "");
+    }
+    /* Too small a buffer leaves no half address either. */
+    memset(url, 'x', sizeof(url));
+    CHECK_INT_EQ(thalovant_wire_ws_url("wss://hub.example.com", "abc", url, 30),
+                 THALOVANT_ERR_NOMEM);
+    CHECK_STR_EQ(url, "");
+    CHECK_INT_EQ(thalovant_wire_ws_url("wss://hub.example.com", "abc", url, 0),
+                 THALOVANT_ERR_INVALID);
+    CHECK_STR_EQ(thalovant_err_str(THALOVANT_ERR_CLEARTEXT), "address without TLS refused");
+}
+
 static void test_binary_frame(void)
 {
     /* Fixture: encodeHiveBinaryFrame(hello) from the Node SDK. */
@@ -249,5 +297,6 @@ void tlv_test_wire(void)
     test_json_envelope_bad_key();
     test_binary_envelope_round_trip();
     test_authorization();
+    test_ws_url_refuses_cleartext();
     test_binary_frame();
 }

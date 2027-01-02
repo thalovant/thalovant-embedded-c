@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 - 2027-01-02
+
+The library no longer writes an address that would send the access key, or the broker's password, over a network without encryption. **A device that uses `ws://` to another machine, or MQTT without TLS, stops connecting until it changes.**
+
+- **`thalovant_wire_ws_url()` refuses `ws://`** with the new `THALOVANT_ERR_CLEARTEXT` (-9), unless the host is `localhost`, in 127.0.0.0/8 or `::1`. Use `wss://`. On a network you trust, call `thalovant_wire_ws_url_allow_cleartext()`.
+- It takes `ws://` and `wss://` only, in any case. Another scheme, or none, is `THALOVANT_ERR_INVALID`; it used to be copied.
+- **`thalovant_mqtt_endpoint()` refuses a broker without TLS** with the same error, on this machine too, as the other Thalovant SDKs do. With `tls` set, `tcp://` becomes `mqtts://` as `mqtt://` did. A scheme other than `mqtt`, `mqtts`, `tcp` and `ssl` is `THALOVANT_ERR_INVALID`.
+- After any error both leave `""` in the buffer, so a caller that missed the error has no address to dial.
+- New: `thalovant_host_is_loopback()` (`thalovant/topics.h`).
+
 ## 0.16.0 - 2026-12-27
 
 The library could send audio to be transcribed and not read the answer. Additions only: nothing that was here changed. The new header is not in `thalovant/thalovant.h`: include it by name.

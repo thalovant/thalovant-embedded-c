@@ -139,8 +139,19 @@ int thalovant_wire_authorization(const char *user_agent, const char *access_key,
 /*
  * Append "?authorization=<percent-encoded authorization>" (or "&..." when
  * the endpoint already has a query string). Returns the length written.
+ *
+ * The address carries the access key, so ws:// is THALOVANT_ERR_CLEARTEXT
+ * unless its host is this machine (thalovant_host_is_loopback()). A scheme
+ * other than ws and wss is THALOVANT_ERR_INVALID. On any error `out` is "".
  */
 int thalovant_wire_ws_url(const char *endpoint, const char *authorization, char *out, size_t cap);
+
+/*
+ * The same, with ws:// allowed to any host: anyone on the path can read the
+ * access key. Only for a network you trust.
+ */
+int thalovant_wire_ws_url_allow_cleartext(const char *endpoint, const char *authorization,
+                                          char *out, size_t cap);
 
 /* ---------------------------------------------------------- binary frame */
 

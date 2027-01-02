@@ -99,19 +99,47 @@ int thalovant_mqtt_topics_derive(const thalovant_identity *identity, thalovant_m
     return THALOVANT_OK;
 }
 
+/* `url` after "<scheme>://", or NULL when its scheme is another one. */
+static const char *after_scheme(const char *url, const char *scheme)
+{
+    while (*scheme != '\0') {
+        if (tolower((unsigned char)*url) != *scheme) {
+            return NULL;
+        }
+        url++;
+        scheme++;
+    }
+    return strncmp(url, "://", 3) == 0 ? url + 3 : NULL;
+}
+
 int thalovant_mqtt_endpoint(const thalovant_mqtt_credentials *mqtt, char *out, size_t cap)
 {
-    if (mqtt == NULL || out == NULL || mqtt->endpoint[0] == '\0') {
+    if (out == NULL || cap == 0) {
+        return THALOVANT_ERR_INVALID;
+    }
+    out[0] = '\0';
+    if (mqtt == NULL || mqtt->endpoint[0] == '\0') {
         return THALOVANT_ERR_INVALID;
     }
     const char *endpoint = mqtt->endpoint;
     int written;
-    if (mqtt->tls && strncmp(endpoint, "mqtt://", 7) == 0) {
-        written = snprintf(out, cap, "mqtts://%s", endpoint + 7);
-    } else {
+    if (after_scheme(endpoint, "mqtts") != NULL || after_scheme(endpoint, "ssl") != NULL) {
         written = snprintf(out, cap, "%s", endpoint);
+    } else {
+        const char *rest = after_scheme(endpoint, "mqtt");
+        if (rest == NULL) {
+            rest = after_scheme(endpoint, "tcp");
+        }
+        if (rest == NULL) {
+            return THALOVANT_ERR_INVALID;
+        }
+        if (!mqtt->tls) {
+            return THALOVANT_ERR_CLEARTEXT;
+        }
+        written = snprintf(out, cap, "mqtts://%s", rest);
     }
     if (written < 0 || (size_t)written >= cap) {
+        out[0] = '\0';
         return THALOVANT_ERR_NOMEM;
     }
     size_t len = (size_t)written;
@@ -231,4 +259,43 @@ int thalovant_endpoint_parse(const char *url, thalovant_endpoint *out)
     }
     out->port = (uint16_t)port;
     return THALOVANT_OK;
+}
+
+bool thalovant_host_is_loopback(const char *host)
+{
+    if (host == NULL) {
+        return false;
+    }
+    if (strcmp(host, "::1") == 0) {
+        return true;
+    }
+    static const char NAME[] = "localhost";
+    size_t i = 0;
+    while (i < sizeof(NAME) - 1 && tolower((unsigned char)host[i]) == NAME[i]) {
+        i++;
+    }
+    if (i == sizeof(NAME) - 1 && host[i] == '\0') {
+        return true;
+    }
+    /* 127.a.b.c: four decimal numbers up to 255, no leading zero. */
+    for (int part = 0; part < 4; part++) {
+        int value = 0;
+        int digits = 0;
+        while (isdigit((unsigned char)*host) && digits < 3) {
+            value = value * 10 + (*host - '0');
+            digits++;
+            host++;
+        }
+        if (digits == 0 || value > 255 || (digits > 1 && host[-digits] == '0')) {
+            return false;
+        }
+        if (part == 0 && value != 127) {
+            return false;
+        }
+        if (*host != (part < 3 ? '.' : '\0')) {
+            return false;
+        }
+        host++;
+    }
+    return true;
 }

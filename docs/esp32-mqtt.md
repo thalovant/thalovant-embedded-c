@@ -48,13 +48,15 @@ void satellite_init(const char *identity_json, size_t len)
 
 ```c
 char endpoint[THALOVANT_MQTT_ENDPOINT_MAX];
-thalovant_mqtt_endpoint(&s_identity.mqtt, endpoint, sizeof(endpoint));
+if (thalovant_mqtt_endpoint(&s_identity.mqtt, endpoint, sizeof(endpoint)) < 0) {
+    return; /* THALOVANT_ERR_CLEARTEXT: the broker has no TLS */
+}
 
 char client_id[64];
 thalovant_mqtt_client_id(s_identity.access_key, client_id, sizeof(client_id));
 
 esp_mqtt_client_config_t config = {
-    .broker.address.uri = endpoint,           /* mqtt[s]://host:port */
+    .broker.address.uri = endpoint,           /* mqtts://host:port */
     .credentials.username = s_identity.mqtt.username,
     .credentials.authentication.password = s_identity.mqtt.password,
     .credentials.client_id = client_id,
@@ -65,7 +67,7 @@ esp_mqtt_client_config_t config = {
         .qos = 1,
         .retain = true,
     },
-    /* .broker.verification.certificate = ... when s_identity.mqtt.tls */
+    /* .broker.verification.certificate = ... */
 };
 esp_mqtt_client_handle_t client = esp_mqtt_client_init(&config);
 ```

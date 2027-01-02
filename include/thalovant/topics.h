@@ -8,8 +8,8 @@
  *   - outbound "<topic_prefix>/out"    — subscribe for the hub's replies
  *   - status   "<topic_prefix>/status" — retained presence / LWT
  *
- * Connection endpoint: `mqtt://` is upgraded to `mqtts://` when `tls` is
- * set, and a single trailing '/' is stripped.
+ * Connection endpoint: `mqtt://` and `tcp://` are upgraded to `mqtts://` when
+ * `tls` is set, and a single trailing '/' is stripped.
  *
  * Status topic conventions: publish "online" retained at QoS 1 after
  * connecting, register an "offline" retained will, and publish "offline"
@@ -41,7 +41,12 @@ typedef struct {
  */
 int thalovant_mqtt_topics_derive(const thalovant_identity *identity, thalovant_mqtt_topics *out);
 
-/* Connection URI with the tls scheme upgrade applied (see header comment). */
+/*
+ * Connection URI with the tls scheme upgrade applied (see header comment).
+ * Returns the length written. A broker without TLS is THALOVANT_ERR_CLEARTEXT,
+ * on this machine too, as in the other Thalovant SDKs; a scheme other than
+ * mqtt, mqtts, tcp and ssl is THALOVANT_ERR_INVALID. On any error `out` is "".
+ */
 int thalovant_mqtt_endpoint(const thalovant_mqtt_credentials *mqtt, char *out, size_t cap);
 
 /*
@@ -63,5 +68,12 @@ typedef struct {
  * Default ports: mqtt 1883, mqtts 8883, ws/http 80, wss/https 443.
  */
 int thalovant_endpoint_parse(const char *url, thalovant_endpoint *out);
+
+/*
+ * Whether `host`, as thalovant_endpoint_parse() gives it, is this machine:
+ * "localhost" in any case, 127.0.0.0/8 written as four numbers, or "::1".
+ * Any other spelling is false ("127.1", "::ffff:127.0.0.1", "localhost.").
+ */
+bool thalovant_host_is_loopback(const char *host);
 
 #endif /* THALOVANT_TOPICS_H */
